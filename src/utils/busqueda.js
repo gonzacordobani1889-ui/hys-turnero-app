@@ -32,6 +32,7 @@ export function buscarEnTareas(query) {
     evaluar('Prevención', tarea.operativa?.prevencion);
     tarea.pasos?.forEach((p) => evaluar('Protocolo', [p.titulo, p.desc]));
     evaluar('Checklist', tarea.checklist);
+    tarea.subTareas?.forEach((st) => evaluar('Sub-tarea', [st.titulo]));
 
     if (coincidencias.length > 0) {
       resultados.push({ tarea, coincidencias });

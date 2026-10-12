@@ -11,6 +11,7 @@ import ATSForm from './components/ATSForm';
 import APRForm from './components/APRForm';
 import Capacitaciones from './components/Capacitaciones';
 import Asistente from './components/Asistente';
+import CategoriaView from './components/CategoriaView';
 import { TAREAS_CRITICAS } from './data/tareas';
 import { MODELOS } from './data/modelos';
 import { buscarEnTareas } from './utils/busqueda';
@@ -18,7 +19,8 @@ import { buscarEnTareas } from './utils/busqueda';
 const MODELO_ICONOS = { Wrench, ClipboardList, Gauge, GraduationCap };
 
 export default function App() {
-  const [tareaSeleccionada, setTareaSeleccionada] = useState(null);
+  const [categoriaSeleccionada, setCategoriaSeleccionada] = useState(null);
+  const [subTareaSeleccionada, setSubTareaSeleccionada] = useState(null);
   const [historialAbierto, setHistorialAbierto] = useState(false);
   const [modeloSeleccionado, setModeloSeleccionado] = useState(null);
   const [busqueda, setBusqueda] = useState('');
@@ -26,20 +28,48 @@ export default function App() {
   const resultados = buscarEnTareas(busqueda);
   const hayBusqueda = busqueda.trim().length > 0;
 
-  const abrirTarea = (tarea) => {
-    setTareaSeleccionada(tarea);
+  // Paso 1 -> Paso 2: Abrir la categoría seleccionada
+  const abrirCategoria = (categoria) => {
+    setCategoriaSeleccionada(categoria);
+    setSubTareaSeleccionada(null);
+    setModeloSeleccionado(null);
+    setBusqueda('');
+  };
+
+  // Paso 2 -> Detalle: Abrir la sub-tarea dentro de la categoría
+  const abrirSubTarea = (subTarea) => {
+    setSubTareaSeleccionada(subTarea);
+  };
+
+  // Volver desde detalle de sub-tarea a la pantalla de la categoría
+  const volverACategoria = () => {
+    setSubTareaSeleccionada(null);
+  };
+
+  // Volver desde categoría al menú principal
+  const volverAMenuPrincipal = () => {
+    setCategoriaSeleccionada(null);
+    setSubTareaSeleccionada(null);
+  };
+
+  // Apertura directa desde buscador
+  const abrirTareaDesdeBuscador = (tarea) => {
+    setCategoriaSeleccionada(tarea);
+    setSubTareaSeleccionada(null);
     setModeloSeleccionado(null);
     setBusqueda('');
   };
 
   const abrirModelo = (id) => {
     setModeloSeleccionado(id);
-    setTareaSeleccionada(null);
+    setCategoriaSeleccionada(null);
+    setSubTareaSeleccionada(null);
     setBusqueda('');
   };
 
   const manejarBuscarAsistente = (texto) => {
-    setTareaSeleccionada(null);
+    setCategoriaSeleccionada(null);
+    setSubTareaSeleccionada(null);
     setModeloSeleccionado(null);
     setBusqueda(texto);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -69,38 +99,53 @@ export default function App() {
       <main className="flex-1 max-w-6xl w-full mx-auto p-4 md:p-6">
         {modeloSeleccionado ? (
           renderModelo()
-        ) : !tareaSeleccionada ? (
+        ) : subTareaSeleccionada && categoriaSeleccionada ? (
+          /* Paso 3: Detalle de la sub-tarea dentro de la categoría */
+          <DetalleTarea
+            tarea={categoriaSeleccionada}
+            subTarea={subTareaSeleccionada}
+            onBack={volverACategoria}
+          />
+        ) : categoriaSeleccionada ? (
+          /* Paso 2: Vista de la Categoría con sus Sub-tareas y espacio para planillas */
+          <CategoriaView
+            categoria={categoriaSeleccionada}
+            onSelectSubTarea={abrirSubTarea}
+            onBack={volverAMenuPrincipal}
+          />
+        ) : (
+          /* Paso 1: Pantalla Principal con las 6 Categorías críticas */
           <div className="space-y-6">
             {/* Buscador global */}
             <Buscador
               busqueda={busqueda}
               onChange={setBusqueda}
               resultados={resultados}
-              onSelect={abrirTarea}
+              onSelect={abrirTareaDesdeBuscador}
             />
 
-            {/* Sin búsqueda activa: bienvenida + tareas + modelos */}
+            {/* Sin búsqueda activa: bienvenida + 6 tarjetas de categorías + modelos */}
             {!hayBusqueda && (
               <>
                 <div className="bg-white p-5 md:p-6 rounded-2xl shadow-xs border border-slate-200 text-center">
                   <span className="inline-block px-3 py-1 bg-slate-100 text-slate-700 text-xs font-black rounded-full mb-2 uppercase tracking-wider">
-                    Paso 1: Seleccione la Tarea de Riesgo
+                    Paso 1: Seleccione la Categoría de Riesgo
                   </span>
                   <h2 className="text-2xl md:text-3xl font-black text-slate-900">
                     ¿Qué trabajo se va a realizar en obra?
                   </h2>
                   <p className="text-xs md:text-sm text-slate-600 max-w-xl mx-auto mt-1.5 leading-relaxed">
-                    Toque una tarjeta táctil para acceder a las <strong>resoluciones oficiales (SRT)</strong>, la guía técnica y las <strong>planillas de control</strong> para operarios y capataces.
+                    Toque una categoría para ver sus <strong>sub-tareas específicas</strong>, marco normativo reglamentario y planillas de control.
                   </p>
                 </div>
 
-                {/* Grilla de tareas de riesgo crítico */}
+                {/* Grilla de las 6 categorías de riesgo crítico */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
                   {TAREAS_CRITICAS.map((tarea) => (
                     <TurneroCard
                       key={tarea.id}
                       tarea={tarea}
-                      onSelect={abrirTarea}
+                      onSelect={abrirCategoria}
                     />
                   ))}
                 </div>
@@ -137,12 +182,6 @@ export default function App() {
               </>
             )}
           </div>
-        ) : (
-          /* Vista Detallada de la Tarea */
-          <DetalleTarea
-            tarea={tareaSeleccionada}
-            onBack={() => setTareaSeleccionada(null)}
-          />
         )}
       </main>
 
@@ -159,7 +198,7 @@ export default function App() {
 
       {/* 5. Asistente virtual de guiado (offline, sin API key) */}
       <Asistente
-        onAbrirTarea={abrirTarea}
+        onAbrirTarea={abrirCategoria}
         onAbrirModelo={abrirModelo}
         onBuscar={manejarBuscarAsistente}
       />

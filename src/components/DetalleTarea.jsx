@@ -24,7 +24,7 @@ const SECCIONES_OPERATIVA = [
   { key: 'prevencion', titulo: 'Métodos de prevención', icono: ShieldCheck, acento: 'text-rose-400', punto: 'bg-rose-400' }
 ];
 
-export default function DetalleTarea({ tarea, onBack }) {
+export default function DetalleTarea({ tarea, subTarea, onBack }) {
   const [checkedIndices, setCheckedIndices] = useState([]);
   const [resolucionAbierta, setResolucionAbierta] = useState(0);
 
@@ -44,13 +44,13 @@ export default function DetalleTarea({ tarea, onBack }) {
 
   return (
     <div className="space-y-6">
-      {/* Botón Volver al turnero */}
+      {/* Botón Volver */}
       <button
         onClick={onBack}
         className="flex items-center gap-2 bg-slate-800 hover:bg-slate-900 text-white font-bold py-3 px-5 rounded-xl shadow-xs transition active:scale-95 cursor-pointer text-sm"
       >
         <ArrowLeft className="w-4 h-4" />
-        <span>Volver al Menú Principal (Turnero)</span>
+        <span>Volver a {tarea.titulo}</span>
       </button>
 
       {/* SECCIÓN SUPERIOR: RESOLUCIONES, GUÍA TÉCNICA Y PROCEDIMIENTO */}
@@ -64,11 +64,17 @@ export default function DetalleTarea({ tarea, onBack }) {
             </div>
             <div>
               <div className="text-[11px] uppercase font-black tracking-widest text-slate-400">
-                Guía Operativa &middot; Protocolo de Prevención
+                Guía Operativa &middot; {subTarea ? subTarea.titulo : 'Protocolo de Prevención'}
               </div>
               <h2 className="text-2xl md:text-3xl font-black uppercase tracking-tight">
                 {tarea.titulo}
               </h2>
+              {subTarea && (
+                <div className="mt-1 inline-flex items-center gap-1.5 bg-slate-800 px-2.5 py-1 rounded-md text-xs font-semibold text-slate-200 border border-slate-700">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                  <span>Sub-tarea: {subTarea.titulo}</span>
+                </div>
+              )}
             </div>
           </div>
           <span className="bg-slate-700 text-white text-xs font-black px-3.5 py-1.5 rounded-lg uppercase tracking-wider">

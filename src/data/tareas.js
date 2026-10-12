@@ -79,6 +79,12 @@ export const TAREAS_CRITICAS = [
       "Tablones metálicos o de madera sana trabados y amarrados",
       "Zona inferior delimitada y señalizada con malla naranja, vallas o cinta de peligro",
       "Calzado de seguridad dieléctrico con suela antideslizante limpia"
+    ],
+    subTareas: [
+      { id: "alt-andamios", titulo: "Armado y desarme de andamios (tubulares/multidireccionales)" },
+      { id: "alt-techos", titulo: "Trabajos sobre cubiertas y techos" },
+      { id: "alt-plataformas", titulo: "Uso de silletas, balancines o plataformas elevadoras" },
+      { id: "alt-estructuras", titulo: "Montaje de estructuras metálicas o galpones" }
     ]
   },
   {
@@ -147,6 +153,12 @@ export const TAREAS_CRITICAS = [
       "Vallado rígido y malla de señalización naranja en el perímetro para evitar caídas de terceros",
       "Inspección de grietas o taludes tras lluvias o vibraciones de maquinaria",
       "Uso obligatorio de casco, botas de seguridad y chaleco de alta visibilidad"
+    ],
+    subTareas: [
+      { id: "exc-lineales", titulo: "Apertura de zanjas lineales (cañerías/cableado)" },
+      { id: "exc-submuraciones", titulo: "Submuraciones y trabajo en medianeras" },
+      { id: "exc-pozos", titulo: "Excavación de pozos romanos o bases profundas" },
+      { id: "exc-suelos", titulo: "Movimiento de suelos a cielo abierto" }
     ]
   },
   {
@@ -213,6 +225,12 @@ export const TAREAS_CRITICAS = [
       "Guantes dieléctricos ensayados para el nivel de tensión adecuado",
       "Herramientas manuales aisladas a 1000V certificadas",
       "Tablero provisorio con disyuntor diferencial de 30mA y puesta a tierra probada"
+    ],
+    subTareas: [
+      { id: "elec-tableros", titulo: "Intervención y mantenimiento en tableros eléctricos" },
+      { id: "elec-lineas", titulo: "Tendido de líneas aéreas o subterráneas" },
+      { id: "elec-loto", titulo: "Maniobras de bloqueo y etiquetado (LOTO)" },
+      { id: "elec-celdas", titulo: "Trabajos en celdas o transformadores" }
     ]
   },
   {
@@ -280,6 +298,12 @@ export const TAREAS_CRITICAS = [
       "Trípode con torno de rescate y cabo de recuperación amarrado al arnés",
       "Luminaria antiexplosiva de bajo voltaje (12V/24V)",
       "Permiso específico de ingreso firmado con hora de entrada y salida"
+    ],
+    subTareas: [
+      { id: "conf-cisternas", titulo: "Ingreso y limpieza de cisternas/tanques" },
+      { id: "conf-silos", titulo: "Mantenimiento dentro de silos o tolvas" },
+      { id: "conf-cloacas", titulo: "Trabajos en red de alcantarillado o cloacas" },
+      { id: "conf-reactores", titulo: "Ingreso a biodigestores o reactores industriales" }
     ]
   },
   {
@@ -347,6 +371,12 @@ export const TAREAS_CRITICAS = [
       "Cilindros de gas comprimido (oxígeno/acetileno) asegurados verticalmente con cadena",
       "Válvulas arrestallamas colocadas en mango del soplete y salida de tubos",
       "EPP de soldador verificado (Máscara fotosensible, guantes y delantal de cuero)"
+    ],
+    subTareas: [
+      { id: "cal-soldadura", titulo: "Soldadura eléctrica (MIG/MAG, TIG, electrodo)" },
+      { id: "cal-corte", titulo: "Corte de metales (oxicorte, plasma)" },
+      { id: "cal-amoladora", titulo: "Esmerilado y uso continuo de amoladoras" },
+      { id: "cal-membrana", titulo: "Colocación de membranas asfálticas con soplete" }
     ]
   },
   {
@@ -414,6 +444,12 @@ export const TAREAS_CRITICAS = [
       "Perímetro de maniobra delimitado con vallas o cinta de peligro y despejado de personal no autorizado",
       "Cables o cuerdas guías (vientos) atados a la carga para orientarla a distancia",
       "Señalero de maniobras identificado con chaleco de alta visibilidad reglamentario"
+    ],
+    subTareas: [
+      { id: "iz-movil", titulo: "Operación con grúa móvil o hidrogrúa" },
+      { id: "iz-torre", titulo: "Movimiento de materiales con grúa torre" },
+      { id: "iz-puente", titulo: "Operación de puente grúa industrial" },
+      { id: "iz-eslingado", titulo: "Maniobras de eslingado, estrobado y señalización (Rigger)" }
     ]
   }
 ];
