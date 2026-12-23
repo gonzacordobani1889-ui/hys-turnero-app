@@ -1,6 +1,6 @@
 // src/App.jsx
 import React, { useState } from 'react';
-import { Wrench, FolderOpen, ClipboardList, Gauge, GraduationCap } from 'lucide-react';
+import { Wrench, FolderOpen, ClipboardList, Gauge, GraduationCap, ClipboardCheck, Users, ShieldAlert } from 'lucide-react';
 import Header from './components/Header';
 import TurneroCard from './components/TurneroCard';
 import DetalleTarea from './components/DetalleTarea';
@@ -10,19 +10,24 @@ import CheckHerramientas from './components/CheckHerramientas';
 import ATSForm from './components/ATSForm';
 import APRForm from './components/APRForm';
 import Capacitaciones from './components/Capacitaciones';
+import ConstanciaVisitaForm from './components/ConstanciaVisitaForm';
+import ControlContratistasForm from './components/ControlContratistasForm';
+import PermisoTrabajoForm from './components/PermisoTrabajoForm';
 import Asistente from './components/Asistente';
 import CategoriaView from './components/CategoriaView';
 import { TAREAS_CRITICAS } from './data/tareas';
 import { MODELOS } from './data/modelos';
 import { buscarEnTareas } from './utils/busqueda';
 
-const MODELO_ICONOS = { Wrench, ClipboardList, Gauge, GraduationCap };
+const MODELO_ICONOS = { Wrench, ClipboardList, Gauge, GraduationCap, ClipboardCheck, Users, ShieldAlert };
 
 export default function App() {
   const [categoriaSeleccionada, setCategoriaSeleccionada] = useState(null);
   const [subTareaSeleccionada, setSubTareaSeleccionada] = useState(null);
   const [historialAbierto, setHistorialAbierto] = useState(false);
   const [modeloSeleccionado, setModeloSeleccionado] = useState(null);
+  const [permisoCategoriaId, setPermisoCategoriaId] = useState(null);
+  const [capacitacionInicialId, setCapacitacionInicialId] = useState(null);
   const [busqueda, setBusqueda] = useState('');
 
   const resultados = buscarEnTareas(busqueda);
@@ -62,9 +67,25 @@ export default function App() {
 
   const abrirModelo = (id) => {
     setModeloSeleccionado(id);
+    if (id !== 'permisos-trabajo') setPermisoCategoriaId(null);
+    if (id !== 'capacitacion') setCapacitacionInicialId(null);
     setCategoriaSeleccionada(null);
     setSubTareaSeleccionada(null);
     setBusqueda('');
+  };
+
+  const abrirPermiso = (categoriaId) => {
+    setPermisoCategoriaId(categoriaId);
+    setModeloSeleccionado('permisos-trabajo');
+    setBusqueda('');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const abrirCapacitacion = (capId) => {
+    setCapacitacionInicialId(capId);
+    setModeloSeleccionado('capacitacion');
+    setBusqueda('');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const manejarBuscarAsistente = (texto) => {
@@ -75,16 +96,39 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const cerrarModelo = () => {
+    setModeloSeleccionado(null);
+    setPermisoCategoriaId(null);
+    setCapacitacionInicialId(null);
+  };
+
   const renderModelo = () => {
     switch (modeloSeleccionado) {
+      case 'constancia-visita':
+        return <ConstanciaVisitaForm onBack={cerrarModelo} />;
+      case 'control-contratistas':
+        return <ControlContratistasForm onBack={cerrarModelo} />;
+      case 'permisos-trabajo':
+        return (
+          <PermisoTrabajoForm
+            initialCategoriaId={permisoCategoriaId}
+            onBack={cerrarModelo}
+            onAbrirCapacitacion={abrirCapacitacion}
+          />
+        );
       case 'ats':
-        return <ATSForm onBack={() => setModeloSeleccionado(null)} />;
+        return <ATSForm onBack={cerrarModelo} />;
       case 'apr':
-        return <APRForm onBack={() => setModeloSeleccionado(null)} />;
+        return <APRForm onBack={cerrarModelo} />;
       case 'check-herramientas':
-        return <CheckHerramientas onBack={() => setModeloSeleccionado(null)} />;
+        return <CheckHerramientas onBack={cerrarModelo} />;
       case 'capacitacion':
-        return <Capacitaciones onBack={() => setModeloSeleccionado(null)} />;
+        return (
+          <Capacitaciones
+            initialCapacitacionId={capacitacionInicialId}
+            onBack={cerrarModelo}
+          />
+        );
       default:
         return null;
     }
@@ -107,11 +151,14 @@ export default function App() {
             onBack={volverACategoria}
           />
         ) : categoriaSeleccionada ? (
-          /* Paso 2: Vista de la Categoría con sus Sub-tareas y espacio para planillas */
+          /* Paso 2: Vista de la Categoría con sus Sub-tareas y planillas específicas */
           <CategoriaView
             categoria={categoriaSeleccionada}
             onSelectSubTarea={abrirSubTarea}
             onBack={volverAMenuPrincipal}
+            onAbrirPermiso={abrirPermiso}
+            onAbrirCapacitacion={abrirCapacitacion}
+            onAbrirModelo={abrirModelo}
           />
         ) : (
           /* Paso 1: Pantalla Principal con las 6 Categorías críticas */

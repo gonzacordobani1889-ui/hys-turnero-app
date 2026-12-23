@@ -20,17 +20,47 @@ export const CAPACITACIONES = [
   },
   {
     id: 'altura',
-    titulo: 'Trabajo en Altura',
+    titulo: 'Trabajo en Altura (Res. SRT 61/23)',
     duracion: '4 horas',
-    destinatarios: 'Operarios y supervisores que realizan tareas a más de 2 m',
-    objetivo: 'Capacitar en el uso de sistemas anticaídas, selección de puntos de anclaje y operación segura en andamios y plataformas.',
+    destinatarios: 'Operarios y supervisores que realizan tareas a más de 2 m (y >= 6 m)',
+    objetivo: 'Capacitar en el uso de sistemas anticaídas, selección de puntos de anclaje, dispositivos antitrauma y operación segura conforme a Res. SRT 61/23.',
     contenidos: [
-      'Dec. 911/96 (Arts. 53-61) e IRAM 3622-1',
+      'Res. SRT 61/23, Dec. 911/96 (Arts. 53-61) e IRAM 3622-1',
+      'Permiso de Trabajo Seguro (PTS) diario obligatorio desde 6 m',
       'Selección y verificación de puntos de anclaje (22 kN)',
-      'Colocación y ajuste del arnés de cuerpo completo',
+      'Colocación, ajuste y check del arnés integral con dispositivo antitrauma',
       'Cabo doble en "Y" y absorbedores de energía',
-      'Andamios, escaleras y plataformas elevadoras',
-      'Rescate básico y suspensión inerte'
+      'Andamios, escaleras, silletas y plataformas elevadoras (Anexo III)',
+      'Plan de rescate básico y prevención de suspensión inerte'
+    ]
+  },
+  {
+    id: 'excavacion',
+    titulo: 'Excavación, Zanjas y Submuración',
+    duracion: '2 horas',
+    destinatarios: 'Operarios, maquinistas y supervisores de movimiento de suelos',
+    objetivo: 'Prevenir derrumbes, atrapamientos e interferencias subterráneas en apertura de zanjas, pozos y submuraciones.',
+    contenidos: [
+      'Res. SRT 503/14, Dec. 911/96 (Arts. 138-160) y Res. SRT 550/11',
+      'Relevamiento previo de interferencias subterráneas (gas, luz, agua, cloacas)',
+      'Talud natural y entibado obligatorio desde 1,20 m de profundidad',
+      'Acopio seguro (> 0,60 m del borde) y escaleras de escape cada 7,5 m',
+      'Vallado perimetral y señalización con malla naranja',
+      'Inspección de grietas y estabilidad tras lluvias o vibraciones'
+    ]
+  },
+  {
+    id: 'charla-5min',
+    titulo: 'Charla Operativa 5 Min (Res. SRT 61/23)',
+    duracion: '10 minutos',
+    destinatarios: 'Cuadrilla interviniente antes del inicio de la jornada',
+    objetivo: 'Reforzar los riesgos inherentes a la tarea del día, controles críticos, EPP y plan de emergencia antes de iniciar los trabajos.',
+    contenidos: [
+      'Identificación de riesgos específicos de la tarea de la jornada',
+      'Verificación de EPP, herramientas y dispositivos de seguridad',
+      'Controles críticos y condiciones climáticas / del entorno',
+      'Autoridad de Detención de Tareas (Stop Work Authority)',
+      'Roles de emergencia, punto de encuentro y rescate'
     ]
   },
   {

@@ -3,6 +3,7 @@
 
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { getPerfilProfesional } from './perfilProfesional';
 
 const COLOR_ESTADO = {
   CONFORME: [22, 101, 52],
@@ -291,105 +292,137 @@ export function generarAPRPDF({ obra, actividad, responsable, filas, signatureDa
   return codigo;
 }
 
-export function generarCapacitacionPDF({ capacitacion, instructor, empresa, participantes, signatureDataUrl }) {
+export function generarCapacitacionPDF({
+  capacitacion,
+  instructor,
+  empresa,
+  direccion,
+  fechaCap,
+  duracion,
+  metodo,
+  participantes,
+  signatureDataUrl
+}) {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-  const fecha = new Date().toLocaleString('es-AR');
+  const perfil = getPerfilProfesional();
+  const fecha = fechaCap || new Date().toLocaleDateString('es-AR');
   const codigo = `CAP-${Date.now().toString().slice(-6)}`;
 
-  // 1. Encabezado
-  doc.setFillColor(30, 41, 59);
-  doc.rect(0, 0, 210, 24, 'F');
-  doc.setTextColor(203, 213, 225);
-  doc.setFontSize(15);
-  doc.setFont('helvetica', 'bold');
-  doc.text('CONSTANCIA DE CAPACITACIÓN', 14, 10);
-  doc.setFontSize(9);
+  // 1. Encabezado con perfil profesional (Felipe René)
+  doc.setFillColor(15, 23, 42);
+  doc.rect(0, 0, 210, 26, 'F');
+  doc.setFillColor(37, 99, 235);
+  doc.rect(0, 26, 210, 1.5, 'F');
+
   doc.setTextColor(255, 255, 255);
-  doc.setFont('helvetica', 'normal');
-  doc.text('Seguridad e Higiene Laboral — Registro de formación del personal', 14, 18);
+  doc.setFontSize(12);
   doc.setFont('helvetica', 'bold');
-  doc.text(`CÓDIGO: ${codigo}`, 155, 10);
+  doc.text(perfil.nombre || 'Felipe René', 14, 9);
+  doc.setFontSize(8);
   doc.setFont('helvetica', 'normal');
-  doc.text(`Fecha/Hora: ${fecha}`, 140, 18);
+  doc.setTextColor(203, 213, 225);
+  doc.text(perfil.titulo || 'Higiene y Seguridad en el Trabajo', 14, 14);
+  const sub = [perfil.matricula ? `Mat.: ${perfil.matricula}` : null, perfil.localidad || null, perfil.telefono || null]
+    .filter(Boolean)
+    .join(' · ');
+  if (sub) doc.text(sub, 14, 19);
+  if (perfil.email) doc.text(perfil.email, 14, 24);
 
-  // 2. Datos del módulo
-  doc.setTextColor(15, 23, 42);
-  doc.setFontSize(13);
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(11);
   doc.setFont('helvetica', 'bold');
-  doc.text(`MÓDULO: ${capacitacion.titulo.toUpperCase()}`, 14, 33);
-
-  doc.setFontSize(9);
+  doc.text('CAPACITACIÓN EN HIGIENE Y SEGURIDAD', 196, 10, { align: 'right' });
+  doc.setFontSize(8);
   doc.setFont('helvetica', 'normal');
-  doc.setTextColor(100, 116, 139);
-  doc.text(`Duración: ${capacitacion.duracion}`, 14, 39);
-  doc.text(`Empresa / obra: ${empresa || 'No especificada'}`, 14, 44);
-  doc.text(`Instructor: ${instructor || 'No especificado'}`, 14, 49);
-  doc.text(`Destinatarios: ${capacitacion.destinatarios}`, 14, 54);
+  doc.setTextColor(203, 213, 225);
+  doc.text(`Código: ${codigo}`, 196, 16, { align: 'right' });
+  doc.text(`Fecha: ${fecha}`, 196, 22, { align: 'right' });
 
-  // 3. Objetivo
-  doc.setTextColor(30, 41, 59);
-  doc.setFontSize(9);
-  doc.setFont('helvetica', 'bold');
-  doc.text('OBJETIVO:', 14, 61);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(71, 85, 105);
-  const objetivo = doc.splitTextToSize(capacitacion.objetivo, 182);
-  doc.text(objetivo, 14, 66);
-
-  // 4. Contenidos
-  let yContenidos = 66 + objetivo.length * 4.5 + 3;
-  doc.setTextColor(30, 41, 59);
-  doc.setFont('helvetica', 'bold');
-  doc.text('CONTENIDOS DESARROLLADOS:', 14, yContenidos);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(71, 85, 105);
-  let y = yContenidos + 5;
-  capacitacion.contenidos.forEach((c) => {
-    doc.text(`•  ${c}`, 16, y);
-    y += 4.5;
+  // 2. Cuadro de datos (formato constancia Ley 19.587)
+  autoTable(doc, {
+    startY: 31,
+    theme: 'grid',
+    styles: { fontSize: 8.2, cellPadding: 2, lineColor: [203, 213, 225] },
+    columnStyles: { 0: { cellWidth: 46, fontStyle: 'bold', fillColor: [248, 250, 252] }, 1: { cellWidth: 136 } },
+    body: [
+      ['Razón Social / Empresa:', empresa || 'No especificada'],
+      ['Dirección / Obra:', direccion || 'No especificada'],
+      ['Fecha de capacitación:', fecha],
+      ['Duración:', duracion || capacitacion.duracion],
+      ['Método utilizado:', metodo || 'Explicación oral y entrega de material informativo/folletos'],
+      ['Instructor / Responsable:', instructor || perfil.nombre || 'No especificado']
+    ],
+    margin: { left: 14, right: 14 }
   });
 
-  // 5. Planilla de asistencia
+  // Leyenda legal Ley 19.587 Art. 10° Inc. D
+  let yLegal = doc.lastAutoTable.finalY + 5;
+  doc.setFont('helvetica', 'italic');
+  doc.setFontSize(7.8);
+  doc.setTextColor(51, 65, 85);
+  const textoLegal = doc.splitTextToSize(
+    'Los firmantes han sido designados por el empleador para recibir capacitación, dejando constancia de su cumplimiento, según el Art. 10°, Inc. D, de la Ley 19.587, declarando haber comprendido el contenido y el alcance del temario desarrollado.',
+    182
+  );
+  doc.text(textoLegal, 14, yLegal);
+
+  // 3. Temario y objetivo
+  let yTemario = yLegal + textoLegal.length * 4 + 3;
+  doc.setTextColor(15, 23, 42);
+  doc.setFontSize(10);
+  doc.setFont('helvetica', 'bold');
+  doc.text(`TEMARIO — ${capacitacion.titulo.toUpperCase()}`, 14, yTemario);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+  doc.setTextColor(71, 85, 105);
+  let y = yTemario + 5;
+  capacitacion.contenidos.forEach((c) => {
+    doc.text(`•  ${c}`, 16, y);
+    y += 4.2;
+  });
+
+  // 4. Planilla de asistencia
   const body = participantes.map((p, i) => [String(i + 1), p.nombre || '', p.dni || '', '']);
   autoTable(doc, {
     startY: y + 4,
     theme: 'grid',
-    headStyles: { fillColor: [51, 65, 85], textColor: [255, 255, 255], fontSize: 8.5, fontStyle: 'bold' },
-    styles: { fontSize: 8 },
+    headStyles: { fillColor: [30, 41, 59], textColor: [255, 255, 255], fontSize: 8.5, fontStyle: 'bold' },
+    styles: { fontSize: 8.2, minCellHeight: 8 },
     columnStyles: {
       0: { cellWidth: 10, halign: 'center' },
       1: { cellWidth: 90 },
-      2: { cellWidth: 40 },
-      3: { cellWidth: 42, halign: 'center' }
+      2: { cellWidth: 38, halign: 'center' },
+      3: { cellWidth: 44, halign: 'center' }
     },
-    head: [['#', 'Nombre y apellido', 'DNI', 'Firma']],
+    head: [['#', 'Participantes', 'D.N.I. N°', 'Firma']],
     body,
     margin: { left: 14, right: 14 }
   });
 
-  // 6. Firma del instructor
-  const yFirma = doc.lastAutoTable.finalY + 10;
+  // 5. Firma del instructor
+  const yFirma = doc.lastAutoTable.finalY + 8;
   doc.setDrawColor(203, 213, 225);
-  doc.rect(14, yFirma, 182, 30);
+  doc.rect(14, yFirma, 182, 28);
   doc.setFontSize(7);
   doc.setTextColor(148, 163, 184);
   doc.setFont('helvetica', 'normal');
-  doc.text('FIRMA Y ACLARACIÓN DEL INSTRUCTOR / RESPONSABLE', 16, yFirma + 5);
+  doc.text('FIRMA Y ACLARACIÓN DEL INSTRUCTOR / RESPONSABLE HYS', 16, yFirma + 5);
   if (signatureDataUrl) {
     try {
-      doc.addImage(signatureDataUrl, 'PNG', 20, yFirma + 8, 70, 20);
+      doc.addImage(signatureDataUrl, 'PNG', 20, yFirma + 7, 70, 19);
     } catch {
-      doc.text('(Firma digital registrada)', 22, yFirma + 18);
+      doc.text('(Firma digital registrada)', 22, yFirma + 17);
     }
   }
   doc.setFontSize(8);
   doc.setTextColor(30, 41, 59);
   doc.setFont('helvetica', 'bold');
-  doc.text('CONSTANCIA EMITIDA', 110, yFirma + 14);
+  doc.text('CONSTANCIA EMITIDA', 114, yFirma + 13);
   doc.setFontSize(7);
   doc.setFont('helvetica', 'normal');
-  doc.text(`Registro Digital N° ${codigo}`, 110, yFirma + 20);
+  doc.text(`Registro Digital N° ${codigo} · ${perfil.nombre}`, 114, yFirma + 19);
 
-  doc.save(`CAPACITACION_${capacitacion.id.toUpperCase()}_${Date.now()}.pdf`);
+  doc.save(`CAPACITACION_${capacitacion.id.toUpperCase()}_${codigo}.pdf`);
   return codigo;
 }

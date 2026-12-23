@@ -13,17 +13,28 @@ import {
   BookOpen
 } from 'lucide-react';
 import SignaturePad from './SignaturePad';
+import PerfilProfesionalBar from './PerfilProfesionalBar';
 import { CAPACITACIONES } from '../data/capacitaciones';
 import { generarCapacitacionPDF } from '../utils/generateModelosPdf';
 import { guardarDocumento } from '../utils/storageModelos';
+import { getPerfilProfesional } from '../utils/perfilProfesional';
 
 const participanteVacio = () => ({ nombre: '', dni: '' });
 
-export default function Capacitaciones({ onBack }) {
-  const [capacitacionId, setCapacitacionId] = useState(null);
+export default function Capacitaciones({ onBack, initialCapacitacionId = null }) {
+  const hoyISO = new Date().toISOString().slice(0, 10);
+  const perfilInicial = getPerfilProfesional();
+  const [capacitacionId, setCapacitacionId] = useState(initialCapacitacionId);
   const [participantes, setParticipantes] = useState([participanteVacio(), participanteVacio(), participanteVacio()]);
-  const [instructor, setInstructor] = useState('');
+  const [instructor, setInstructor] = useState(perfilInicial.nombre || '');
   const [empresa, setEmpresa] = useState('');
+  const [direccion, setDireccion] = useState('');
+  const [fechaCap, setFechaCap] = useState(hoyISO);
+  const [duracion, setDuracion] = useState(() => {
+    const found = CAPACITACIONES.find((c) => c.id === initialCapacitacionId);
+    return found ? found.duracion : '';
+  });
+  const [metodo, setMetodo] = useState('Explicación oral y entrega de material informativo/folletos');
   const [signatureDataUrl, setSignatureDataUrl] = useState(null);
   const [codigoEmitido, setCodigoEmitido] = useState(null);
   const [errorMsg, setErrorMsg] = useState('');
@@ -32,8 +43,16 @@ export default function Capacitaciones({ onBack }) {
 
   const seleccionar = (id) => {
     setCapacitacionId(id);
+    const found = CAPACITACIONES.find((c) => c.id === id);
+    if (found) setDuracion(found.duracion);
     setCodigoEmitido(null);
     setErrorMsg('');
+  };
+
+  const formatearFecha = (iso) => {
+    if (!iso) return new Date().toLocaleDateString('es-AR');
+    const [a, m, d] = iso.split('-');
+    return `${d}/${m}/${a}`;
   };
 
   const actualizarParticipante = (i, campo, valor) => {
@@ -62,10 +81,15 @@ export default function Capacitaciones({ onBack }) {
       return;
     }
     try {
+      const fechaTexto = formatearFecha(fechaCap);
       const codigo = generarCapacitacionPDF({
         capacitacion,
         instructor,
         empresa,
+        direccion,
+        fechaCap: fechaTexto,
+        duracion: duracion || capacitacion.duracion,
+        metodo,
         participantes,
         signatureDataUrl
       });
@@ -75,8 +99,11 @@ export default function Capacitaciones({ onBack }) {
         capacitacion: { id: capacitacion.id, titulo: capacitacion.titulo },
         instructor,
         empresa,
+        direccion,
+        duracion: duracion || capacitacion.duracion,
+        metodo,
         participantes,
-        fecha: new Date().toLocaleString('es-AR')
+        fecha: fechaTexto
       });
       setCodigoEmitido(codigo);
       setErrorMsg('');
@@ -111,9 +138,11 @@ export default function Capacitaciones({ onBack }) {
           </div>
         </div>
         <p className="text-xs text-slate-500 mt-2 leading-relaxed">
-          Seleccione un módulo, cargue la lista de asistentes y emita la <strong>constancia de capacitación</strong> con planilla de asistencia.
+          Seleccione un módulo, cargue la lista de asistentes y emita la <strong>constancia de capacitación</strong> conforme al <strong>Art. 10°, Inc. D, Ley 19.587</strong>.
         </p>
       </div>
+
+      <PerfilProfesionalBar onChange={(p) => { if (!instructor.trim()) setInstructor(p.nombre); }} />
 
       {codigoEmitido ? (
         <div className="bg-emerald-50 border-2 border-emerald-300 p-6 rounded-2xl text-center space-y-3">
@@ -212,7 +241,7 @@ export default function Capacitaciones({ onBack }) {
                     <span>{errorMsg}</span>
                   </div>
                 )}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                   <div>
                     <label className="block font-bold text-slate-700 mb-1 text-xs">Instructor / responsable</label>
                     <input
@@ -224,7 +253,7 @@ export default function Capacitaciones({ onBack }) {
                     />
                   </div>
                   <div>
-                    <label className="block font-bold text-slate-700 mb-1 text-xs">Empresa / obra</label>
+                    <label className="block font-bold text-slate-700 mb-1 text-xs">Razón social / empresa</label>
                     <input
                       type="text"
                       value={empresa}
@@ -233,7 +262,49 @@ export default function Capacitaciones({ onBack }) {
                       className="w-full border border-slate-300 rounded-xl p-2.5 text-sm text-slate-900 focus:ring-2 focus:ring-slate-500 focus:outline-none"
                     />
                   </div>
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1 text-xs">Dirección / obra</label>
+                    <input
+                      type="text"
+                      value={direccion}
+                      onChange={(e) => setDireccion(e.target.value)}
+                      placeholder="Domicilio de la obra o planta"
+                      className="w-full border border-slate-300 rounded-xl p-2.5 text-sm text-slate-900 focus:ring-2 focus:ring-slate-500 focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1 text-xs">Fecha de capacitación</label>
+                    <input
+                      type="date"
+                      value={fechaCap}
+                      onChange={(e) => setFechaCap(e.target.value)}
+                      className="w-full border border-slate-300 rounded-xl p-2.5 text-sm text-slate-900 focus:ring-2 focus:ring-slate-500 focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1 text-xs">Duración</label>
+                    <input
+                      type="text"
+                      value={duracion}
+                      onChange={(e) => setDuracion(e.target.value)}
+                      placeholder="Ej: 2 horas"
+                      className="w-full border border-slate-300 rounded-xl p-2.5 text-sm text-slate-900 focus:ring-2 focus:ring-slate-500 focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1 text-xs">Método utilizado</label>
+                    <input
+                      type="text"
+                      value={metodo}
+                      onChange={(e) => setMetodo(e.target.value)}
+                      placeholder="Explicación oral y folletos"
+                      className="w-full border border-slate-300 rounded-xl p-2.5 text-sm text-slate-900 focus:ring-2 focus:ring-slate-500 focus:outline-none"
+                    />
+                  </div>
                 </div>
+                <p className="text-[11px] italic text-slate-500 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                  “Los firmantes han sido designados por el empleador para recibir capacitación, dejando constancia de su cumplimiento, según el <strong>Art. 10°, Inc. D, de la Ley 19.587</strong>, declarando haber comprendido el contenido y el alcance del temario desarrollado.”
+                </p>
               </div>
 
               <div className="bg-white rounded-2xl shadow-xs border border-slate-200 p-5 md:p-6 space-y-3">

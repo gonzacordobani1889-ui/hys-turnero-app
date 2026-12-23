@@ -17,6 +17,11 @@ export const TAREAS_CRITICAS = [
     tema: "oscuro",
     resoluciones: [
       {
+        norma: "Res. SRT 61/23",
+        desc: "Medidas de Seguridad en Altura: PTS obligatorio diario desde 6 m, charla operativa de 5 min, plan de rescate y arnés con dispositivo antitrauma.",
+        detalle: "Complementa al Dec. 911/96 estableciendo requisitos específicos para trabajos en altura. A partir de los 6 metros exige Permiso de Trabajo Seguro (PTS) diario vinculado a capacitación previa con registro de asistentes, presencia del responsable de la tarea, plan de rescate, dispositivos antitrauma y checklists diarios de equipos (Anexo III)."
+      },
+      {
         norma: "Dec. 911/96 (Arts. 53-61)",
         desc: "Higiene y Seguridad en Construcción: andamios, escaleras y prevención de caídas a distinto nivel.",
         detalle: "Regula la ejecución de trabajos en altura en obra: plataformas y andamios con barandas y zócalos reglamentarios, escaleras y prevención de caídas. Exige protección colectiva y, cuando no resulta posible, sistemas anticaídas personales certificados."
