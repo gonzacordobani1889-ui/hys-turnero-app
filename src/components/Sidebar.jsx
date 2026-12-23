@@ -12,16 +12,22 @@ import {
   GraduationCap,
   RefreshCw,
   ShieldCheck,
-  X
+  X,
+  QrCode,
+  AlertTriangle,
+  History
 } from 'lucide-react';
 
 export const NAV_ITEMS = [
   { id: 'inicio', label: 'Inicio', icono: LayoutDashboard },
   { id: 'legajo', label: 'Legajo digital', icono: FolderOpen, badge: '★' },
+  { id: 'equipos', label: 'Equipos QR', icono: QrCode },
   { id: 'turnero', label: 'Inspecciones / Turnero', icono: HardHat },
   { id: 'planillas', label: 'Planillas y Permisos', icono: FileSpreadsheet },
+  { id: 'desvios', label: 'Desvíos', icono: AlertTriangle },
   { id: 'riesgos', label: 'Riesgos (ATS / APR)', icono: Gauge },
   { id: 'capacitaciones', label: 'Capacitaciones', icono: GraduationCap },
+  { id: 'trazabilidad', label: 'Trazabilidad', icono: History },
   { id: 'sincronizacion', label: 'Sincronización', icono: RefreshCw }
 ];
 

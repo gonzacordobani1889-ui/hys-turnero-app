@@ -11,7 +11,8 @@ import {
   Users,
   HardHat,
   ArrowRight,
-  AlertTriangle
+  AlertTriangle,
+  QrCode
 } from 'lucide-react';
 import { getPerfilProfesional } from '../utils/perfilProfesional';
 import { getHistorialPermisos } from '../utils/storage';
@@ -21,6 +22,7 @@ import {
   calcularEstadoVigencia,
   obtenerProximosVencimientos
 } from '../utils/storageLegajo';
+import { getResumenDesvios } from '../utils/storageEquipos';
 
 const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 
@@ -41,6 +43,7 @@ export default function DashboardInicio({ onIrTab, onAbrirModelo, onAbrirPermiso
   const docs = useMemo(() => getDocumentos(), []);
   const legajo = useMemo(() => getLegajoState(), []);
   const proximos = useMemo(() => obtenerProximosVencimientos(6), []);
+  const resumenDesvios = useMemo(() => getResumenDesvios(), []);
 
   const stats = useMemo(() => {
     const capacitaciones = docs.filter((d) => d.tipo === 'capacitacion').length;
@@ -143,8 +146,8 @@ export default function DashboardInicio({ onIrTab, onAbrirModelo, onAbrirPermiso
         </button>
       </div>
 
-      {/* 4 KPIs principales */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 md:gap-4">
+      {/* 5 KPIs principales */}
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3.5 md:gap-4">
         <button
           onClick={() => onIrTab('legajo')}
           className="text-left bg-white rounded-2xl border border-slate-200 p-4 md:p-5 shadow-xs hover:border-blue-300 transition cursor-pointer"
@@ -169,6 +172,20 @@ export default function DashboardInicio({ onIrTab, onAbrirModelo, onAbrirPermiso
           </div>
           <div className="text-3xl font-black text-slate-900 mt-2">{stats.capacitaciones}</div>
           <div className="text-[11px] font-bold text-emerald-700 mt-1">Ley 19.587 · Art. 10°</div>
+        </button>
+
+        <button
+          onClick={() => onIrTab('desvios')}
+          className="text-left bg-white rounded-2xl border border-slate-200 p-4 md:p-5 shadow-xs hover:border-rose-300 transition cursor-pointer"
+        >
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
+            <AlertTriangle className="w-4 h-4 text-rose-600" />
+            <span>Desvíos abiertos</span>
+          </div>
+          <div className="text-3xl font-black text-slate-900 mt-2">{resumenDesvios.abiertos}</div>
+          <div className={`text-[11px] font-bold mt-1 ${resumenDesvios.altoRiesgo > 0 ? 'text-rose-600' : 'text-slate-400'}`}>
+            {resumenDesvios.altoRiesgo} de riesgo alto · {resumenDesvios.enVerificacion} en verificación
+          </div>
         </button>
 
         <button
@@ -301,7 +318,21 @@ export default function DashboardInicio({ onIrTab, onAbrirModelo, onAbrirPermiso
       </div>
 
       {/* Accesos rápidos */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+        <button
+          onClick={() => onIrTab('equipos')}
+          className="text-left bg-white hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 rounded-2xl p-4 flex items-center gap-3 transition cursor-pointer group"
+        >
+          <div className="p-2.5 bg-indigo-100 text-indigo-700 rounded-xl shrink-0">
+            <QrCode className="w-5 h-5" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="text-xs font-black text-slate-900">Equipos QR</div>
+            <div className="text-[11px] text-slate-500 truncate">Escaneá y abrí el checklist</div>
+          </div>
+          <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-indigo-600 transition shrink-0" />
+        </button>
+
         <button
           onClick={() => onAbrirModelo('constancia-visita')}
           className="text-left bg-white hover:bg-blue-50 border border-slate-200 hover:border-blue-300 rounded-2xl p-4 flex items-center gap-3 transition cursor-pointer group"

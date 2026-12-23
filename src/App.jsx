@@ -21,6 +21,9 @@ import {
 import Sidebar from './components/Sidebar';
 import DashboardInicio from './components/DashboardInicio';
 import LegajoDigitalView from './components/LegajoDigitalView';
+import EquiposView from './components/EquiposView';
+import DesviosView from './components/DesviosView';
+import TrazabilidadView from './components/TrazabilidadView';
 import SincronizacionView from './components/SincronizacionView';
 import TurneroCard from './components/TurneroCard';
 import CategoriaView from './components/CategoriaView';
@@ -53,15 +56,27 @@ const MODELO_ICONOS = {
 const TITULO_TAB = {
   inicio: 'Panel General',
   legajo: 'Legajo Digital',
+  equipos: 'Equipos e Inspecciones QR',
   turnero: 'Inspecciones y Turnero',
   planillas: 'Planillas y Permisos',
+  desvios: 'Desvíos',
   riesgos: 'Riesgos (ATS / APR)',
   capacitaciones: 'Capacitaciones',
+  trazabilidad: 'Trazabilidad',
   sincronizacion: 'Sincronización Offline'
 };
 
+const leerEquipoDeUrl = () => {
+  try {
+    return new URLSearchParams(window.location.search).get('equipo');
+  } catch {
+    return null;
+  }
+};
+
 export default function App() {
-  const [activeTab, setActiveTab] = useState('inicio');
+  const [equipoInicial, setEquipoInicial] = useState(() => leerEquipoDeUrl());
+  const [activeTab, setActiveTab] = useState(() => (leerEquipoDeUrl() ? 'equipos' : 'inicio'));
   const [menuMovil, setMenuMovil] = useState(false);
   const [online, setOnline] = useState(() => navigator.onLine);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -98,6 +113,7 @@ export default function App() {
 
   const irTab = (tabId) => {
     setActiveTab(tabId);
+    setEquipoInicial(null);
     setModeloSeleccionado(null);
     setPermisoCategoriaId(null);
     setCapacitacionInicialId(null);
@@ -160,6 +176,16 @@ export default function App() {
     setModeloSeleccionado(null);
     setPermisoCategoriaId(null);
     setCapacitacionInicialId(null);
+  };
+
+  // Se llama cuando EquiposView ya tomó el código del QR: limpia el estado y la URL.
+  const consumirEquipoInicial = () => {
+    setEquipoInicial(null);
+    try {
+      if (window.location.search) window.history.replaceState({}, '', window.location.pathname);
+    } catch {
+      /* noop */
+    }
   };
 
   const renderModeloActivo = () => {
@@ -243,6 +269,18 @@ export default function App() {
         );
       case 'legajo':
         return <LegajoDigitalView key={`leg-${refreshKey}`} />;
+      case 'equipos':
+        return (
+          <EquiposView
+            initialCodigo={equipoInicial}
+            onConsumirCodigoInicial={consumirEquipoInicial}
+            onIrDesvios={() => irTab('desvios')}
+          />
+        );
+      case 'desvios':
+        return <DesviosView />;
+      case 'trazabilidad':
+        return <TrazabilidadView />;
       case 'capacitaciones':
         return (
           <Capacitaciones

@@ -5,13 +5,17 @@ const CLAVES = [
   'hys_permisos_emitidos_v1',
   'hys_documentos_v1',
   'hys_legajo_digital_v1',
-  'hys_perfil_profesional_v1'
+  'hys_perfil_profesional_v1',
+  'hys_equipos_v1',
+  'hys_inspecciones_v1',
+  'hys_desvios_v1',
+  'hys_trazabilidad_v1'
 ];
 
 export function exportarRespaldoJSON() {
   const payload = {
     app: 'hys-panel',
-    version: 1,
+    version: 2,
     exportadoEn: new Date().toISOString(),
     datos: {}
   };

@@ -8,8 +8,12 @@ Aplicación web (PWA instalable) para relevar, documentar y respaldar las tareas
 
 ## Secciones del panel
 
-- **Inicio (Panel General):** KPIs de documentación vigente, capacitaciones, registros emitidos y vencimientos; gráfico de capacitaciones de los últimos 8 meses; próximos vencimientos; accesos rápidos.
+- **Inicio (Panel General):** 5 KPIs (documentación vigente, capacitaciones, desvíos abiertos, registros emitidos y vencimientos); gráfico de capacitaciones de los últimos 8 meses (con vista por tipo); próximos vencimientos; accesos rápidos.
 - **Legajo digital:** obras/clientes con plantilla normativa por rubro (construcción, industria, minería) + legajo técnico personal; Gap Analysis de cumplimiento, estados de vigencia, alertas, adjuntos (PDF/foto) y resumen en PDF. Los registros emitidos se listan y los PTS se pueden volver a descargar.
+- **Equipos QR:** inventario de equipos/activos por tipo (matafuego, tablero eléctrico, autoelevador, amoladora, eslinga, andamio y genérico) con etiqueta QR imprimible/descargable. El QR abre la app en el checklist del equipo (`?equipo=CODIGO`), y el escáner interno admite cámara en vivo, foto del QR o código manual.
+- **Inspección en campo:** checklist ítem por ítem (Conforme / No conforme / N/A). Cada "No conforme" exige observación, foto del hallazgo (comprimida offline), responsable asignado, fecha límite y riesgo; al emitir se firma en pantalla y se genera automáticamente el desvío por cada hallazgo. Incluye historial y PDF de cada inspección.
+- **Desvíos:** bandeja con estados (abierto → en verificación → cerrado), solución de mantenimiento con foto, verificación y cierre de HyS (o rechazo con motivo que reabre el desvío), reporte manual de observaciones y línea de tiempo por desvío.
+- **Trazabilidad:** registro de auditoría con fecha, acción, tipo de registro, quién, origen y detalle expandible; incluye inspecciones, desvíos, equipos, PTS, planillas, capacitaciones, ATS y APR.
 - **Inspecciones / Turnero:** 6 categorías críticas (altura, excavación, eléctrico/LOTO, espacios confinados, trabajo en caliente, izaje) con sub-tareas, marco normativo desplegable, guía técnica, checklist y PTS firmado en pantalla con PDF e historial.
 - **Planillas y Permisos:**
   - Constancia de Visita HyS (26 ítems: 13 documentales + 13 de condiciones) con recomendaciones y doble firma.
@@ -28,6 +32,7 @@ Aplicación web (PWA instalable) para relevar, documentar y respaldar las tareas
 - Tailwind CSS v4
 - Lucide React
 - jsPDF + jsPDF-AutoTable (PDF 100 % en el cliente)
+- qrcode (generación de etiquetas QR) + qr-scanner (lectura por cámara/foto)
 - PWA (service worker Network-First, manifest e instalación móvil)
 - Persistencia en `localStorage` (sin backend)
 
@@ -51,8 +56,12 @@ Los datos quedan **en el navegador del dispositivo**:
 | `hys_documentos_v1` | Visitas, contratistas, permisos diarios, capacitaciones, ATS, APR y checks |
 | `hys_legajo_digital_v1` | Obras/clientes, legajo técnico y sus documentos |
 | `hys_perfil_profesional_v1` | Perfil del profesional |
+| `hys_equipos_v1` | Inventario de equipos y su código QR |
+| `hys_inspecciones_v1` | Inspecciones de equipos (ítems, firma, resultado) |
+| `hys_desvios_v1` | Desvíos y su ciclo (solución, verificación, cierre) con fotos |
+| `hys_trazabilidad_v1` | Registro de auditoría (eventos) |
 
-Desde **Sincronización** se puede exportar/importar un respaldo JSON de todo. No hay nube todavía: si se borran los datos del navegador, se pierde la información local.
+Desde **Sincronización** se puede exportar/importar un respaldo JSON de todo. No hay nube todavía: si se borran los datos del navegador, se pierde la información local. Las fotos de los desvíos se comprimen a JPEG (~900 px) para caber en `localStorage`; si el dispositivo se queda sin espacio, la app avisa y pide una foto más liviana o liberar espacio.
 
 ## Documentación y cumplimiento
 
