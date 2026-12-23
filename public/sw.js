@@ -1,8 +1,8 @@
 // public/sw.js
 // Service Worker para soporte Offline en obras y subsuelos sin señal
-// v3 - Estrategia Network-First + actualización automática al nuevo HyS Panel
+// v4 - Estrategia Network-First + actualización automática al nuevo HyS Panel
 
-const CACHE_NAME = 'hys-totem-v3';
+const CACHE_NAME = 'hys-panel-v4';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',

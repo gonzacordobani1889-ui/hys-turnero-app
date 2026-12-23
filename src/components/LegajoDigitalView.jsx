@@ -25,6 +25,7 @@ import {
 import {
   getLegajoState,
   crearObraConPlantilla,
+  actualizarObra,
   eliminarObra,
   agregarDocumentoLegajo,
   actualizarDocumentoLegajo,
@@ -38,6 +39,7 @@ import { RUBROS_LEGAJO } from '../data/legajoTemplates';
 import { generarResumenLegajoPDF } from '../utils/generateLegajoPdf';
 import { getDocumentos } from '../utils/storageModelos';
 import { getHistorialPermisos } from '../utils/storage';
+import { generarPermisoPDF } from '../utils/generatePdf';
 
 const BADGE_ESTADO = {
   vigente: { label: 'Vigente', cls: 'bg-emerald-100 text-emerald-800 border-emerald-200', bar: 'bg-emerald-500' },
@@ -73,6 +75,7 @@ export default function LegajoDigitalView() {
 
   // Modales
   const [modalObra, setModalObra] = useState(false);
+  const [obraEditandoId, setObraEditandoId] = useState(null); // null = nueva obra | id = edición
   const [nuevaObra, setNuevaObra] = useState({ nombre: '', rubro: 'construccion', direccion: '', cuit: '' });
   const [docEditando, setDocEditando] = useState(null); // null = cerrado | { esNuevo, ...campos }
   const [errorAdjunto, setErrorAdjunto] = useState('');
@@ -86,6 +89,7 @@ export default function LegajoDigitalView() {
   }, [pestana]);
 
   const obraActiva = state.obras.find((o) => o.id === obraActivaId) || state.obras[0];
+  const editandoLegajoTecnico = Boolean(obraEditandoId && obraActiva?.esPersonal);
   const docsObra = useMemo(
     () => state.documentos.filter((d) => d.obraId === obraActiva?.id),
     [state.documentos, obraActiva]
@@ -107,14 +111,57 @@ export default function LegajoDigitalView() {
       });
   }, [docsObra, filtroEstado, busqueda]);
 
-  const handleCrearObra = () => {
+  const abrirNuevaObra = () => {
+    setObraEditandoId(null);
+    setNuevaObra({ nombre: '', rubro: 'construccion', direccion: '', cuit: '' });
+    setModalObra(true);
+  };
+
+  const abrirEditarObra = () => {
+    if (!obraActiva) return;
+    setObraEditandoId(obraActiva.id);
+    setNuevaObra({
+      nombre: obraActiva.nombre,
+      rubro: obraActiva.rubro,
+      direccion: obraActiva.direccion || '',
+      cuit: obraActiva.cuit || ''
+    });
+    setModalObra(true);
+  };
+
+  const cerrarModalObra = () => {
+    setModalObra(false);
+    setObraEditandoId(null);
+  };
+
+  const handleGuardarObra = () => {
     if (!nuevaObra.nombre.trim()) return;
+    if (obraEditandoId) {
+      const next = actualizarObra(obraEditandoId, nuevaObra);
+      setState(next);
+      cerrarModalObra();
+      return;
+    }
     const { state: next, nuevaObra: creada } = crearObraConPlantilla(nuevaObra);
     setState(next);
     setObraActivaId(creada.id);
     setNuevaObra({ nombre: '', rubro: 'construccion', direccion: '', cuit: '' });
     setModalObra(false);
     setFiltroEstado('todos');
+  };
+
+  const handleRedescargarPts = (permiso) => {
+    try {
+      generarPermisoPDF({
+        tarea: permiso.tarea,
+        datosObra: permiso.datosObra,
+        checklistItems: permiso.checkedIndices,
+        signatureDataUrl: permiso.signatureDataUrl
+      });
+    } catch (err) {
+      console.error('Error al regenerar PDF PTS:', err);
+      window.alert('No se pudo regenerar el PDF del PTS.');
+    }
   };
 
   const handleEliminarObra = () => {
@@ -222,7 +269,7 @@ export default function LegajoDigitalView() {
         </div>
         <div className="flex flex-wrap gap-2">
           <button
-            onClick={() => setModalObra(true)}
+            onClick={abrirNuevaObra}
             className="flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl cursor-pointer transition"
           >
             <Plus className="w-4 h-4" />
@@ -261,6 +308,16 @@ export default function LegajoDigitalView() {
             </button>
           );
         })}
+        {obraActiva && (
+          <button
+            onClick={abrirEditarObra}
+            className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-xl cursor-pointer transition"
+            title="Editar nombre, rubro, dirección o CUIT"
+            aria-label="Editar obra seleccionada"
+          >
+            <Pencil className="w-4 h-4" />
+          </button>
+        )}
         {obraActiva && !obraActiva.esPersonal && state.obras.length > 1 && (
           <button
             onClick={handleEliminarObra}
@@ -526,7 +583,18 @@ export default function LegajoDigitalView() {
                       <span className="font-bold text-slate-900">{p.tarea?.titulo}</span>
                       <span className="text-slate-500"> — {p.datosObra?.obra || 'Sin obra'}</span>
                     </div>
-                    <span className="text-slate-500">{p.fecha}</span>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="text-slate-500">{p.fecha}</span>
+                      <button
+                        type="button"
+                        onClick={() => handleRedescargarPts(p)}
+                        className="flex items-center gap-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg px-2.5 py-1.5 font-bold cursor-pointer transition"
+                        title="Volver a descargar el PDF del PTS"
+                      >
+                        <FileDown className="w-3.5 h-3.5" />
+                        <span>PDF</span>
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -535,13 +603,15 @@ export default function LegajoDigitalView() {
         </div>
       )}
 
-      {/* Modal: Nueva Obra / Cliente */}
+      {/* Modal: Nueva Obra / Cliente (alta y edición) */}
       {modalObra && (
         <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
             <div className="bg-[#0B1F3A] text-white p-4 flex items-center justify-between">
-              <h3 className="font-black text-sm uppercase tracking-wide">Nueva Obra / Cliente</h3>
-              <button onClick={() => setModalObra(false)} className="text-slate-300 hover:text-white cursor-pointer">
+              <h3 className="font-black text-sm uppercase tracking-wide">
+                {obraEditandoId ? (editandoLegajoTecnico ? 'Editar Legajo Técnico' : 'Editar Obra / Cliente') : 'Nueva Obra / Cliente'}
+              </h3>
+              <button onClick={cerrarModalObra} className="text-slate-300 hover:text-white cursor-pointer" aria-label="Cerrar">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -556,18 +626,25 @@ export default function LegajoDigitalView() {
                   className="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
                 />
               </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Plantilla normativa (Gap Analysis)</label>
-                <select
-                  value={nuevaObra.rubro}
-                  onChange={(e) => setNuevaObra((p) => ({ ...p, rubro: e.target.value }))}
-                  className="w-full border border-slate-300 rounded-xl p-2.5 text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                >
-                  {RUBROS_LEGAJO.map((r) => (
-                    <option key={r.id} value={r.id}>{r.label}</option>
-                  ))}
-                </select>
-              </div>
+              {!editandoLegajoTecnico && (
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Plantilla normativa (Gap Analysis)</label>
+                  <select
+                    value={nuevaObra.rubro}
+                    onChange={(e) => setNuevaObra((p) => ({ ...p, rubro: e.target.value }))}
+                    className="w-full border border-slate-300 rounded-xl p-2.5 text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                  >
+                    {RUBROS_LEGAJO.map((r) => (
+                      <option key={r.id} value={r.id}>{r.label}</option>
+                    ))}
+                  </select>
+                  {obraEditandoId && (
+                    <p className="text-[11px] text-slate-500 mt-1">
+                      Cambiar la plantilla no modifica los documentos que ya cargaste en este legajo.
+                    </p>
+                  )}
+                </div>
+              )}
               <input
                 type="text"
                 value={nuevaObra.cuit}
@@ -584,16 +661,17 @@ export default function LegajoDigitalView() {
               />
               <div className="flex justify-end gap-2 pt-2">
                 <button
-                  onClick={() => setModalObra(false)}
+                  onClick={cerrarModalObra}
                   className="px-4 py-2 text-xs font-bold text-slate-600 cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
-                  onClick={handleCrearObra}
-                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-black rounded-xl cursor-pointer"
+                  onClick={handleGuardarObra}
+                  disabled={!nuevaObra.nombre.trim()}
+                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-xs font-black rounded-xl cursor-pointer"
                 >
-                  Crear con plantilla
+                  {obraEditandoId ? 'Guardar cambios' : 'Crear con plantilla'}
                 </button>
               </div>
             </div>

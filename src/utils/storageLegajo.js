@@ -127,6 +127,28 @@ export function eliminarObra(obraId) {
   return next;
 }
 
+export function actualizarObra(obraId, cambios = {}) {
+  const state = getLegajoState();
+  if (!cambios.nombre || !String(cambios.nombre).trim()) return state;
+  const next = {
+    ...state,
+    obras: state.obras.map((o) => {
+      if (o.id !== obraId) return o;
+      const actualizada = {
+        ...o,
+        nombre: String(cambios.nombre).trim(),
+        direccion: String(cambios.direccion ?? o.direccion ?? '').trim(),
+        cuit: String(cambios.cuit ?? o.cuit ?? '').trim()
+      };
+      // El legajo técnico tiene rubro fijo ("tecnico"); las obras sí pueden cambiar de plantilla.
+      if (!o.esPersonal && cambios.rubro) actualizada.rubro = cambios.rubro;
+      return actualizada;
+    })
+  };
+  guardarLegajoState(next);
+  return next;
+}
+
 export function agregarDocumentoLegajo(doc) {
   const state = getLegajoState();
   const nuevo = {

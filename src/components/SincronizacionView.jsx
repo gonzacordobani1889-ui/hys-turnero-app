@@ -59,7 +59,9 @@ export default function SincronizacionView({ onDataRestored }) {
     e.target.value = '';
   };
 
-  const totalRegistros = resumen.pts + resumen.docs + resumen.legajos;
+  // Solo cuentan los documentos realmente emitidos; los ítems del legajo son una checklist
+  // (la mayoría son "faltante" al inicio) y se muestran aparte.
+  const totalRegistros = resumen.pts + resumen.docs;
 
   return (
     <div className="space-y-5">
@@ -96,19 +98,19 @@ export default function SincronizacionView({ onDataRestored }) {
       {/* Registros guardados localmente */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
         <div className="bg-white rounded-2xl border border-slate-200 p-4">
-          <div className="text-xs font-semibold text-slate-500">Total local</div>
+          <div className="text-xs font-semibold text-slate-500">Registros emitidos</div>
           <div className="text-3xl font-black text-slate-900 mt-1">{totalRegistros}</div>
-          <div className="text-[11px] text-slate-400">registros en este dispositivo</div>
+          <div className="text-[11px] text-slate-400">planillas, constancias, ATS/APR y checks</div>
         </div>
         <div className="bg-white rounded-2xl border border-slate-200 p-4">
           <div className="text-xs font-semibold text-slate-500">Legajo Digital</div>
           <div className="text-3xl font-black text-blue-700 mt-1">{resumen.legajos}</div>
-          <div className="text-[11px] text-slate-400">en {resumen.obras} legajo{resumen.obras === 1 ? '' : 's'}</div>
+          <div className="text-[11px] text-slate-400">ítems de checklist en {resumen.obras} legajo{resumen.obras === 1 ? '' : 's'} (incluye faltantes)</div>
         </div>
         <div className="bg-white rounded-2xl border border-slate-200 p-4">
           <div className="text-xs font-semibold text-slate-500">Planillas y Capacit.</div>
           <div className="text-3xl font-black text-emerald-700 mt-1">{resumen.docs}</div>
-          <div className="text-[11px] text-slate-400">visitas, permisos, cursos</div>
+          <div className="text-[11px] text-slate-400">visitas, permisos, cursos, ATS/APR</div>
         </div>
         <div className="bg-white rounded-2xl border border-slate-200 p-4">
           <div className="text-xs font-semibold text-slate-500">PTS del Turnero</div>

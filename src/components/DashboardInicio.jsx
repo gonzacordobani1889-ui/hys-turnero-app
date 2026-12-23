@@ -1,7 +1,7 @@
 // src/components/DashboardInicio.jsx
 // Panel General (estilo Safety Panel) alimentado 100% con los datos reales en LocalStorage.
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   FolderOpen,
   GraduationCap,
@@ -22,7 +22,20 @@ import {
   obtenerProximosVencimientos
 } from '../utils/storageLegajo';
 
+const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+
+// Extrae mes (0-11) y año de las fechas que guarda la app: "dd/mm/aaaa" o "aaaa-mm-dd".
+const parsearMesAnio = (fecha) => {
+  const texto = String(fecha || '');
+  const dmy = texto.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if (dmy) return { mes: Number(dmy[2]) - 1, anio: Number(dmy[3]) };
+  const iso = texto.match(/(\d{4})-(\d{2})-(\d{2})/);
+  if (iso) return { mes: Number(iso[2]) - 1, anio: Number(iso[1]) };
+  return null;
+};
+
 export default function DashboardInicio({ onIrTab, onAbrirModelo, onAbrirPermiso }) {
+  const [vistaGrafico, setVistaGrafico] = useState('capacitaciones');
   const perfil = useMemo(() => getPerfilProfesional(), []);
   const pts = useMemo(() => getHistorialPermisos(), []);
   const docs = useMemo(() => getDocumentos(), []);
@@ -62,7 +75,8 @@ export default function DashboardInicio({ onIrTab, onAbrirModelo, onAbrirPermiso
       vencidos,
       faltantes,
       vigentes,
-      obrasCount: legajo.obras.length
+      obrasCliente: legajo.obras.filter((o) => !o.esPersonal).length,
+      legajoTecnico: legajo.obras.some((o) => o.esPersonal) ? 1 : 0
     };
   }, [pts, docs, legajo]);
 
@@ -77,6 +91,30 @@ export default function DashboardInicio({ onIrTab, onAbrirModelo, onAbrirPermiso
   ];
   const maxBarra = Math.max(1, ...barras.map((b) => b.val));
 
+  // Serie de capacitaciones de los últimos 8 meses (incluye el mes en curso).
+  const serieCapacitaciones = useMemo(() => {
+    const hoy = new Date();
+    const meses = [];
+    for (let i = 7; i >= 0; i -= 1) {
+      const d = new Date(hoy.getFullYear(), hoy.getMonth() - i, 1);
+      meses.push({ clave: `${d.getFullYear()}-${d.getMonth()}`, label: MESES_CORTOS[d.getMonth()], val: 0 });
+    }
+    const indice = new Map(meses.map((m, i) => [m.clave, i]));
+    docs
+      .filter((d) => d.tipo === 'capacitacion')
+      .forEach((d) => {
+        const ref = parsearMesAnio(d.fecha || d.fechaCap);
+        if (!ref) return;
+        const clave = `${ref.anio}-${ref.mes}`;
+        if (indice.has(clave)) meses[indice.get(clave)].val += 1;
+      });
+    return meses;
+  }, [docs]);
+
+  const enVistaCapacitaciones = vistaGrafico === 'capacitaciones';
+  const seriesGrafico = enVistaCapacitaciones ? serieCapacitaciones : barras;
+  const maxSerie = Math.max(1, ...seriesGrafico.map((b) => b.val));
+
   const colorPunto = (estado) => {
     if (estado === 'vencido') return 'bg-rose-500';
     if (estado === 'por_vencer') return 'bg-amber-500';
@@ -89,7 +127,8 @@ export default function DashboardInicio({ onIrTab, onAbrirModelo, onAbrirPermiso
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <div className="text-[11px] font-black uppercase tracking-widest text-slate-400">
-            Panel General · {stats.obrasCount} legajo{stats.obrasCount === 1 ? '' : 's'} activo{stats.obrasCount === 1 ? '' : 's'}
+            Panel General · {stats.obrasCliente} obra{stats.obrasCliente === 1 ? '' : 's'} / cliente{stats.obrasCliente === 1 ? '' : 's'} activa{stats.obrasCliente === 1 ? '' : 's'}
+            {stats.legajoTecnico ? ' · legajo técnico' : ''}
           </div>
           <h2 className="text-2xl md:text-3xl font-black text-slate-900">
             Hola, {perfil.nombre || 'Felipe René'}
@@ -167,13 +206,39 @@ export default function DashboardInicio({ onIrTab, onAbrirModelo, onAbrirPermiso
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Gráfico de barras */}
         <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-xs p-5 flex flex-col">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-black text-slate-900">Actividad registrada por tipo</h3>
-            <span className="text-[11px] font-semibold text-slate-400">En este dispositivo</span>
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h3 className="text-sm font-black text-slate-900">
+                {enVistaCapacitaciones ? 'Capacitaciones realizadas' : 'Actividad registrada por tipo'}
+              </h3>
+              <p className="text-[11px] font-semibold text-slate-400">
+                {enVistaCapacitaciones ? 'Últimos 8 meses · constancias emitidas' : 'En este dispositivo'}
+              </p>
+            </div>
+            <div className="flex bg-slate-100 rounded-xl p-0.5" role="tablist" aria-label="Tipo de gráfico">
+              <button
+                type="button"
+                onClick={() => setVistaGrafico('capacitaciones')}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition ${
+                  enVistaCapacitaciones ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                Capacitaciones
+              </button>
+              <button
+                type="button"
+                onClick={() => setVistaGrafico('tipos')}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition ${
+                  enVistaCapacitaciones ? 'text-slate-500 hover:text-slate-800' : 'bg-white text-slate-900 shadow-xs'
+                }`}
+              >
+                Por tipo
+              </button>
+            </div>
           </div>
           <div className="flex-1 flex items-end justify-between gap-2 min-h-[170px] pt-4 px-1">
-            {barras.map((b) => {
-              const pct = b.val === 0 ? 6 : Math.max(14, Math.round((b.val / maxBarra) * 100));
+            {seriesGrafico.map((b) => {
+              const pct = b.val === 0 ? 6 : Math.max(14, Math.round((b.val / maxSerie) * 100));
               return (
                 <div key={b.label} className="flex-1 flex flex-col items-center gap-2 h-full justify-end">
                   <span className="text-[11px] font-black text-slate-700">{b.val}</span>
