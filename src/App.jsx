@@ -24,6 +24,7 @@ import LegajoDigitalView from './components/LegajoDigitalView';
 import EquiposView from './components/EquiposView';
 import DesviosView from './components/DesviosView';
 import TrazabilidadView from './components/TrazabilidadView';
+import EntregaEppView from './components/EntregaEppView';
 import SincronizacionView from './components/SincronizacionView';
 import TurneroCard from './components/TurneroCard';
 import CategoriaView from './components/CategoriaView';
@@ -62,6 +63,7 @@ const TITULO_TAB = {
   desvios: 'Desvíos',
   riesgos: 'Riesgos (ATS / APR)',
   capacitaciones: 'Capacitaciones',
+  epp: 'Entrega de EPP',
   trazabilidad: 'Trazabilidad',
   sincronizacion: 'Sincronización Offline'
 };
@@ -281,6 +283,8 @@ export default function App() {
         return <DesviosView />;
       case 'trazabilidad':
         return <TrazabilidadView />;
+      case 'epp':
+        return <EntregaEppView />;
       case 'capacitaciones':
         return (
           <Capacitaciones

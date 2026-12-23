@@ -8,7 +8,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { getPerfilProfesional } from './perfilProfesional';
 
-function dibujarEncabezadoProfesional(doc, tituloDoc, codigo, fechaTexto) {
+export function dibujarEncabezadoProfesional(doc, tituloDoc, codigo, fechaTexto) {
   const perfil = getPerfilProfesional();
   const pageWidth = doc.internal.pageSize.getWidth();
 
@@ -55,7 +55,7 @@ function dibujarEncabezadoProfesional(doc, tituloDoc, codigo, fechaTexto) {
   return perfil;
 }
 
-function dibujarPie(doc, perfil, textoExtra) {
+export function dibujarPie(doc, perfil, textoExtra) {
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
   doc.setFont('helvetica', 'normal');

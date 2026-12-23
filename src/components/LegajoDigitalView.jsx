@@ -20,7 +20,8 @@ import {
   Building2,
   UserCheck,
   Archive,
-  Camera
+  Camera,
+  FileSpreadsheet
 } from 'lucide-react';
 import {
   getLegajoState,
@@ -40,6 +41,7 @@ import { generarResumenLegajoPDF } from '../utils/generateLegajoPdf';
 import { getDocumentos } from '../utils/storageModelos';
 import { getHistorialPermisos } from '../utils/storage';
 import { generarPermisoPDF } from '../utils/generatePdf';
+import { exportarLegajoExcel } from '../utils/exportarDatos';
 
 const BADGE_ESTADO = {
   vigente: { label: 'Vigente', cls: 'bg-emerald-100 text-emerald-800 border-emerald-200', bar: 'bg-emerald-500' },
@@ -274,6 +276,14 @@ export default function LegajoDigitalView() {
           >
             <Plus className="w-4 h-4" />
             <span>Nueva obra / cliente</span>
+          </button>
+          <button
+            onClick={() => obraActiva && exportarLegajoExcel(obraActiva, docsObra)}
+            className="flex items-center gap-1.5 bg-white hover:bg-emerald-50 border border-slate-300 text-slate-700 text-xs font-bold px-3.5 py-2.5 rounded-xl cursor-pointer transition"
+            title="Exportar el checklist y vigencias del legajo a Excel"
+          >
+            <FileSpreadsheet className="w-4 h-4 text-emerald-700" />
+            <span>Exportar Excel</span>
           </button>
           <button
             onClick={() => obraActiva && generarResumenLegajoPDF({ obra: obraActiva, documentos: docsObra })}

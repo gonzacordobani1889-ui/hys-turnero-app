@@ -10,12 +10,14 @@ import {
   Upload,
   CheckCircle2,
   Database,
-  Cloud
+  Cloud,
+  FileSpreadsheet
 } from 'lucide-react';
 import { getHistorialPermisos } from '../utils/storage';
 import { getDocumentos } from '../utils/storageModelos';
 import { getLegajoState } from '../utils/storageLegajo';
 import { exportarRespaldoJSON, importarRespaldoJSON } from '../utils/backupLocal';
+import { exportarTodoExcel } from '../utils/exportarDatos';
 
 export default function SincronizacionView({ onDataRestored }) {
   const [online, setOnline] = useState(() => navigator.onLine);
@@ -140,6 +142,16 @@ export default function SincronizacionView({ onDataRestored }) {
           >
             <Download className="w-4 h-4" />
             <span>Exportar respaldo completo (.json)</span>
+          </button>
+          <button
+            onClick={() => {
+              exportarTodoExcel();
+              setMensaje('Libro Excel generado con equipos, inspecciones, desvíos, EPP, trazabilidad, planillas y legajo.');
+            }}
+            className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black px-4 py-3 rounded-xl cursor-pointer transition"
+          >
+            <FileSpreadsheet className="w-4 h-4" />
+            <span>Exportar todo a Excel (.xlsx)</span>
           </button>
           <button
             onClick={() => fileRef.current?.click()}

@@ -281,6 +281,83 @@ export function crearInspeccionConDesvios({
   return { ok: true, inspeccion, desvios: nuevosDesvios };
 }
 
+/**
+ * Reporte manual de un desvío / observación de seguridad (sin inspección QR),
+ * por ejemplo un acto o condición insegura detectada en recorrida. Sigue el
+ * mismo ciclo que los desvíos generados por inspección.
+ */
+export function crearDesvioManual({
+  titulo = '',
+  descripcion = '',
+  ubicacion = '',
+  riesgo = 'Medio',
+  responsable = '',
+  fechaLimite = '',
+  foto = null,
+  quien = ''
+} = {}) {
+  const itemTexto = String(titulo || '').trim();
+  if (!itemTexto) return { ok: false, error: 'Ingresá el título del hallazgo.' };
+  const obs = String(descripcion || '').trim();
+  if (!obs) return { ok: false, error: 'Describí la observación.' };
+  const resp = String(responsable || '').trim();
+  if (!resp) return { ok: false, error: 'Asigná un responsable.' };
+  if (!fechaLimite) return { ok: false, error: 'Indicá la fecha límite.' };
+
+  const desvios = getDesvios();
+  const ahora = new Date();
+  const base = ahora.getTime().toString().slice(-6);
+  const usados = new Set(desvios.map((d) => d.id));
+  let id = `DV-${base}-M`;
+  let n = 2;
+  while (usados.has(id)) {
+    id = `DV-${base}-M${n}`;
+    n += 1;
+  }
+  const desvio = {
+    id,
+    equipoId: null,
+    equipoCodigo: '',
+    equipoNombre: String(ubicacion || '').trim() || 'Reporte manual',
+    equipoTipo: 'generico',
+    inspeccionId: null,
+    itemIndex: null,
+    itemTexto,
+    observacion: obs,
+    foto: foto || null,
+    riesgo: ['Alto', 'Medio', 'Bajo'].includes(riesgo) ? riesgo : 'Medio',
+    responsable: resp,
+    fechaLimite,
+    estado: 'abierto',
+    creadoEn: ahora.toISOString(),
+    actualizadoEn: ahora.toISOString(),
+    creadoPor: String(quien || quienPorDefecto()).trim(),
+    solucion: null,
+    verificacion: null
+  };
+  const next = [desvio, ...desvios];
+  if (!escribir(CLAVE_DESVIOS, next)) {
+    return { ok: false, error: 'No hay espacio para guardar el desvío (probá con una foto más liviana).' };
+  }
+  registrarEvento({
+    accion: 'Creación',
+    tipo: 'Desvío',
+    quien: desvio.creadoPor,
+    detalle: `${itemTexto} — ${desvio.equipoNombre}`,
+    refId: id,
+    campos: {
+      origen: 'Reporte manual',
+      ubicacion: desvio.equipoNombre,
+      observacion: obs,
+      riesgo: desvio.riesgo,
+      responsable: resp,
+      fechaLimite,
+      foto: foto ? 'adjunta' : 'sin foto'
+    }
+  });
+  return { ok: true, desvio, desvios: next };
+}
+
 export function resolverDesvio(desvioId, { solucion = '', foto = null, quien = '' } = {}) {
   const desvios = getDesvios();
   const actual = desvios.find((d) => d.id === desvioId);

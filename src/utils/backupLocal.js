@@ -9,7 +9,8 @@ const CLAVES = [
   'hys_equipos_v1',
   'hys_inspecciones_v1',
   'hys_desvios_v1',
-  'hys_trazabilidad_v1'
+  'hys_trazabilidad_v1',
+  'hys_epp_entregas_v1'
 ];
 
 export function exportarRespaldoJSON() {

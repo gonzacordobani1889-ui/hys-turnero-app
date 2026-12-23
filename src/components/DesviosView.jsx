@@ -14,19 +14,23 @@ import {
   History,
   CheckCircle2,
   XCircle,
-  ImagePlus,
-  Search
+  Plus,
+  Search,
+  FileSpreadsheet,
+  FileText
 } from 'lucide-react';
 import {
   getDesvios,
   getResumenDesvios,
   resolverDesvio,
   verificarCerrarDesvio,
-  rechazarSolucion
+  rechazarSolucion,
+  crearDesvioManual
 } from '../utils/storageEquipos';
 import { getEventosPorRef } from '../utils/trazabilidad';
 import { getPerfilProfesional } from '../utils/perfilProfesional';
 import { comprimirImagen } from '../utils/imagenes';
+import { exportarDesviosExcel, exportarDesviosPDF } from '../utils/exportarDatos';
 
 const ESTADO_INFO = {
   abierto: { label: 'Abierto', badge: 'bg-amber-100 text-amber-800 border-amber-200', bar: 'bg-amber-500' },
@@ -64,6 +68,12 @@ const diasRestantes = (fechaLimite) => {
   return Math.round((vence - hoy) / (1000 * 60 * 60 * 24));
 };
 
+const fechaLocalEnDias = (dias = 7) => {
+  const hoy = new Date();
+  const d = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + dias);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
 const FILTROS = [
   { id: 'todos', label: 'Todos' },
   { id: 'abierto', label: 'Abiertos' },
@@ -85,6 +95,18 @@ export default function DesviosView() {
   const [errorMsg, setErrorMsg] = useState('');
   const [procesando, setProcesando] = useState(false);
   const [fotoAmpliada, setFotoAmpliada] = useState(null);
+
+  // Reporte manual de desvío / observación (sin inspección QR)
+  const [modalManual, setModalManual] = useState(false);
+  const [manualTitulo, setManualTitulo] = useState('');
+  const [manualDescripcion, setManualDescripcion] = useState('');
+  const [manualUbicacion, setManualUbicacion] = useState('');
+  const [manualRiesgo, setManualRiesgo] = useState('Medio');
+  const [manualResponsable, setManualResponsable] = useState('');
+  const [manualFechaLimite, setManualFechaLimite] = useState(() => fechaLocalEnDias(7));
+  const [manualQuien, setManualQuien] = useState(() => getPerfilProfesional().nombre || '');
+  const [manualFoto, setManualFoto] = useState(null);
+  const [errorManual, setErrorManual] = useState('');
 
   const resumen = useMemo(() => getResumenDesvios(), [desvios]);
 
@@ -194,6 +216,56 @@ export default function DesviosView() {
     cerrarModal();
   };
 
+  const abrirManual = () => {
+    setErrorManual('');
+    setManualTitulo('');
+    setManualDescripcion('');
+    setManualUbicacion('');
+    setManualRiesgo('Medio');
+    setManualResponsable('');
+    setManualFechaLimite(fechaLocalEnDias(7));
+    setManualQuien(getPerfilProfesional().nombre || '');
+    setManualFoto(null);
+    setModalManual(true);
+  };
+
+  const cerrarManual = () => {
+    setModalManual(false);
+    setErrorManual('');
+  };
+
+  const handleFotoManual = async (file) => {
+    if (!file) return;
+    try {
+      const dataUrl = await comprimirImagen(file);
+      if (dataUrl) setManualFoto(dataUrl);
+    } catch {
+      setErrorManual('No se pudo procesar la foto.');
+    }
+  };
+
+  const guardarManual = () => {
+    setProcesando(true);
+    const res = crearDesvioManual({
+      titulo: manualTitulo,
+      descripcion: manualDescripcion,
+      ubicacion: manualUbicacion,
+      riesgo: manualRiesgo,
+      responsable: manualResponsable,
+      fechaLimite: manualFechaLimite,
+      foto: manualFoto,
+      quien: manualQuien
+    });
+    setProcesando(false);
+    if (!res.ok) {
+      setErrorManual(res.error || 'No se pudo crear el desvío.');
+      return;
+    }
+    actualizarLista(res);
+    cerrarManual();
+    setFiltro('todos');
+  };
+
   const eventosModal = modal?.desvio ? getEventosPorRef(modal.desvio.id) : [];
   const desvioModal = modal?.desvio;
 
@@ -212,9 +284,34 @@ export default function DesviosView() {
             <h2 className="text-xl md:text-2xl font-black text-slate-900">Desvíos</h2>
             <p className="text-[11px] text-slate-500 mt-0.5">
               El desvío nace en la inspección con responsable y fecha límite; mantenimiento registra la solución y
-              HyS verifica y cierra. Todo queda trazado.
+              HyS verifica y cierra. Todo queda trazado. También podés reportar una observación manual.
             </p>
           </div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button
+            onClick={abrirManual}
+            className="flex items-center gap-1.5 bg-amber-500 hover:bg-amber-600 text-white text-xs font-black px-3.5 py-2.5 rounded-xl cursor-pointer transition"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Reportar desvío</span>
+          </button>
+          <button
+            onClick={() => exportarDesviosExcel(desviosFiltrados)}
+            className="flex items-center gap-1.5 bg-white hover:bg-emerald-50 border border-slate-300 text-slate-700 text-xs font-bold px-3.5 py-2.5 rounded-xl cursor-pointer transition"
+            title="Exportar los desvíos filtrados a Excel"
+          >
+            <FileSpreadsheet className="w-4 h-4 text-emerald-700" />
+            <span>Excel</span>
+          </button>
+          <button
+            onClick={() => exportarDesviosPDF(desviosFiltrados)}
+            className="flex items-center gap-1.5 bg-white hover:bg-rose-50 border border-slate-300 text-slate-700 text-xs font-bold px-3.5 py-2.5 rounded-xl cursor-pointer transition"
+            title="Exportar los desvíos filtrados a PDF"
+          >
+            <FileText className="w-4 h-4 text-rose-700" />
+            <span>PDF</span>
+          </button>
         </div>
       </div>
 
@@ -307,8 +404,12 @@ export default function DesviosView() {
                         </span>
                       </div>
                       <div className="text-xs font-black text-slate-900 mt-1.5">
-                        {d.equipoNombre}{' '}
-                        <span className="font-mono text-[10px] text-slate-500">({d.equipoCodigo})</span>
+                        {d.equipoNombre}
+                        {d.equipoCodigo && d.equipoCodigo !== '—' ? (
+                          <span className="font-mono text-[10px] text-slate-500"> ({d.equipoCodigo})</span>
+                        ) : (
+                          <span className="text-[10px] font-bold text-amber-700"> · {d.inspeccionId ? 'Inspección' : 'Reporte manual'}</span>
+                        )}
                       </div>
                       <div className="text-xs font-semibold text-slate-700 mt-0.5">{d.itemTexto}</div>
                       {d.observacion && <div className="text-[11px] text-slate-600 mt-1 leading-relaxed">{d.observacion}</div>}
@@ -662,6 +763,166 @@ export default function DesviosView() {
                     ))}
                   </ol>
                 )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Reportar desvío / observación manual */}
+      {modalManual && (
+        <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[92vh] flex flex-col overflow-hidden">
+            <div className="bg-[#0B1F3A] text-white p-4 flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 bg-amber-500 rounded-xl">
+                  <AlertTriangle className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-black text-sm uppercase tracking-wide">Reportar desvío / observación</h3>
+                  <p className="text-[11px] text-slate-300">Acto o condición insegura detectada en recorrida</p>
+                </div>
+              </div>
+              <button onClick={cerrarManual} className="p-1.5 text-slate-300 hover:text-white cursor-pointer" aria-label="Cerrar reporte manual">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-5 space-y-3 overflow-y-auto">
+              {errorManual && (
+                <div className="bg-rose-50 border border-rose-300 text-rose-800 p-3 rounded-xl text-xs font-semibold">
+                  {errorManual}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Título del hallazgo *</label>
+                <input
+                  type="text"
+                  value={manualTitulo}
+                  onChange={(e) => {
+                    setManualTitulo(e.target.value);
+                    setErrorManual('');
+                  }}
+                  placeholder="Ej: Escalera sin baranda en sector de carga"
+                  className="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-amber-400 focus:outline-none"
+                />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Ubicación / sector / equipo</label>
+                  <input
+                    type="text"
+                    value={manualUbicacion}
+                    onChange={(e) => setManualUbicacion(e.target.value)}
+                    placeholder="Ej: Planta Norte · Sector Carga"
+                    className="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-amber-400 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Riesgo</label>
+                  <select
+                    value={manualRiesgo}
+                    onChange={(e) => setManualRiesgo(e.target.value)}
+                    className="w-full border border-slate-300 rounded-xl p-2.5 text-sm bg-white focus:ring-2 focus:ring-amber-400 focus:outline-none"
+                  >
+                    {['Alto', 'Medio', 'Bajo'].map((n) => (
+                      <option key={n} value={n}>{n}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Descripción de la observación *</label>
+                <textarea
+                  rows={3}
+                  value={manualDescripcion}
+                  onChange={(e) => {
+                    setManualDescripcion(e.target.value);
+                    setErrorManual('');
+                  }}
+                  placeholder="Qué se observó, por qué es un riesgo y qué acción se requiere…"
+                  className="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-amber-400 focus:outline-none"
+                />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Responsable asignado *</label>
+                  <input
+                    type="text"
+                    value={manualResponsable}
+                    onChange={(e) => {
+                      setManualResponsable(e.target.value);
+                      setErrorManual('');
+                    }}
+                    placeholder="Quién debe resolverlo"
+                    className="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-amber-400 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Fecha límite *</label>
+                  <input
+                    type="date"
+                    value={manualFechaLimite}
+                    onChange={(e) => setManualFechaLimite(e.target.value)}
+                    className="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-amber-400 focus:outline-none"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Quién reporta</label>
+                <input
+                  type="text"
+                  value={manualQuien}
+                  onChange={(e) => setManualQuien(e.target.value)}
+                  placeholder="Nombre y apellido"
+                  className="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-amber-400 focus:outline-none"
+                />
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <label className="inline-flex items-center gap-2 text-[11px] font-black text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-xl px-3 py-2 cursor-pointer transition">
+                  <Camera className="w-4 h-4 text-slate-600" />
+                  <span>{manualFoto ? 'Cambiar foto' : 'Adjuntar foto (opcional)'}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    className="hidden"
+                    aria-label="Foto del reporte manual"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      e.target.value = '';
+                      handleFotoManual(f);
+                    }}
+                  />
+                </label>
+                {manualFoto && (
+                  <div className="flex items-center gap-2">
+                    <img src={manualFoto} alt="Evidencia del reporte" className="w-16 h-16 object-cover rounded-lg border border-slate-300" />
+                    <button
+                      type="button"
+                      onClick={() => setManualFoto(null)}
+                      className="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer"
+                    >
+                      Quitar
+                    </button>
+                  </div>
+                )}
+              </div>
+              <p className="text-[10px] text-slate-500">
+                El desvío entra a la bandeja como <strong>Abierto</strong>, asignado al responsable con la fecha límite
+                indicada. Sigue el mismo ciclo de solución y verificación que los desvíos de inspección.
+              </p>
+              <div className="flex justify-end gap-2 pt-1">
+                <button onClick={cerrarManual} className="px-4 py-2.5 text-xs font-bold text-slate-600 cursor-pointer">
+                  Cancelar
+                </button>
+                <button
+                  onClick={guardarManual}
+                  disabled={procesando}
+                  className="flex items-center gap-1.5 px-5 py-2.5 bg-amber-600 hover:bg-amber-700 disabled:bg-slate-400 text-white text-xs font-black rounded-xl cursor-pointer transition"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Crear desvío</span>
+                </button>
               </div>
             </div>
           </div>

@@ -15,7 +15,8 @@ import {
   X,
   QrCode,
   AlertTriangle,
-  History
+  History,
+  ClipboardCheck
 } from 'lucide-react';
 
 export const NAV_ITEMS = [
@@ -27,6 +28,7 @@ export const NAV_ITEMS = [
   { id: 'desvios', label: 'Desvíos', icono: AlertTriangle },
   { id: 'riesgos', label: 'Riesgos (ATS / APR)', icono: Gauge },
   { id: 'capacitaciones', label: 'Capacitaciones', icono: GraduationCap },
+  { id: 'epp', label: 'Entrega de EPP', icono: ClipboardCheck },
   { id: 'trazabilidad', label: 'Trazabilidad', icono: History },
   { id: 'sincronizacion', label: 'Sincronización', icono: RefreshCw }
 ];

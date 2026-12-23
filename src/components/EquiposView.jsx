@@ -13,7 +13,9 @@ import {
   ClipboardCheck,
   AlertTriangle,
   X,
-  ShieldCheck
+  ShieldCheck,
+  FileSpreadsheet,
+  FileText
 } from 'lucide-react';
 import InspeccionEquipoForm from './InspeccionEquipoForm';
 import QrScannerModal from './QrScannerModal';
@@ -22,6 +24,7 @@ import { TIPOS_EQUIPO, nombreTipoEquipo } from '../data/equipos';
 import {
   getEquipos,
   getInspecciones,
+  getDesvios,
   crearEquipo,
   actualizarEquipo,
   eliminarEquipo,
@@ -29,6 +32,25 @@ import {
   buscarEquipoPorCodigo
 } from '../utils/storageEquipos';
 import { extraerCodigoEquipo } from '../utils/qrEquipos';
+import { generarInformeInspeccionPDF } from '../utils/generateInspeccionPdf';
+import {
+  exportarEquiposExcel,
+  exportarInspeccionesExcel,
+  exportarInventarioEquiposPDF
+} from '../utils/exportarDatos';
+
+const ESTADO_DESVIO_BADGE = {
+  abierto: 'bg-amber-100 text-amber-800',
+  resuelto: 'bg-blue-100 text-blue-800',
+  cerrado: 'bg-emerald-100 text-emerald-800'
+};
+const ESTADO_DESVIO_LABEL = { abierto: 'Abierto', resuelto: 'En verificación', cerrado: 'Cerrado' };
+
+const formatearFecha = (iso) => {
+  if (!iso) return '—';
+  const [a, m, d] = String(iso).split('-');
+  return a && m && d ? `${d}/${m}/${a}` : iso;
+};
 
 const formVacio = (codigo = '') => ({
   nombre: '',
@@ -40,8 +62,10 @@ const formVacio = (codigo = '') => ({
 });
 
 export default function EquiposView({ initialCodigo = null, onConsumirCodigoInicial, onIrDesvios }) {
+  const [vista, setVista] = useState('equipos'); // 'equipos' | 'inspecciones'
   const [equipos, setEquipos] = useState(() => getEquipos());
   const [inspecciones, setInspecciones] = useState(() => getInspecciones());
+  const [desvios, setDesvios] = useState(() => getDesvios());
   const [equipoInspeccion, setEquipoInspeccion] = useState(null);
   const [busqueda, setBusqueda] = useState('');
   const [scannerAbierto, setScannerAbierto] = useState(false);
@@ -58,6 +82,7 @@ export default function EquiposView({ initialCodigo = null, onConsumirCodigoInic
   const recargar = () => {
     setEquipos(getEquipos());
     setInspecciones(getInspecciones());
+    setDesvios(getDesvios());
   };
 
   const abrirPorCodigo = (codigoCrudo) => {
@@ -66,8 +91,10 @@ export default function EquiposView({ initialCodigo = null, onConsumirCodigoInic
     if (encontrado) {
       setAvisoCodigo('');
       setCodigoNoRegistrado('');
+      setVista('equipos');
       setEquipoInspeccion(encontrado);
     } else {
+      setVista('equipos');
       setCodigoNoRegistrado(codigo);
       setAvisoCodigo(`No hay ningún equipo registrado con el código ${codigo}.`);
     }
@@ -161,6 +188,28 @@ export default function EquiposView({ initialCodigo = null, onConsumirCodigoInic
     }
   };
 
+  const inspeccionesFiltradas = useMemo(() => {
+    const q = busqueda.trim().toLowerCase();
+    if (!q) return inspecciones;
+    return inspecciones.filter((i) =>
+      `${i.id} ${i.equipoNombre} ${i.equipoCodigo} ${i.inspector} ${i.resultado} ${i.observaciones || ''} ${(i.desviosIds || []).join(' ')}`
+        .toLowerCase()
+        .includes(q)
+    );
+  }, [inspecciones, busqueda]);
+
+  const descargarPdfInspeccion = (inspeccion) => {
+    try {
+      const desviosInsp = (inspeccion.desviosIds || [])
+        .map((id) => desvios.find((d) => d.id === id))
+        .filter(Boolean);
+      generarInformeInspeccionPDF({ inspeccion, desvios: desviosInsp });
+    } catch (err) {
+      console.error('Error al generar informe de inspección:', err);
+      window.alert('No se pudo generar el PDF de la inspección.');
+    }
+  };
+
   const iniciarInspeccion = (equipo) => {
     setEquipoInspeccion(equipo);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -216,6 +265,65 @@ export default function EquiposView({ initialCodigo = null, onConsumirCodigoInic
         </div>
       </div>
 
+      {/* Pestañas Equipos / Inspecciones + exportaciones */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex bg-white border border-slate-200 rounded-xl p-1 shadow-xs">
+          <button
+            onClick={() => {
+              setVista('equipos');
+              setBusqueda('');
+            }}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-black cursor-pointer transition ${
+              vista === 'equipos' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-50'
+            }`}
+          >
+            Equipos ({equipos.length})
+          </button>
+          <button
+            onClick={() => {
+              setVista('inspecciones');
+              setBusqueda('');
+            }}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-black cursor-pointer transition ${
+              vista === 'inspecciones' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-50'
+            }`}
+          >
+            Inspecciones ({inspecciones.length})
+          </button>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {vista === 'equipos' ? (
+            <>
+              <button
+                onClick={() => exportarEquiposExcel({ equipos, inspecciones, desvios })}
+                className="flex items-center gap-1.5 bg-white hover:bg-emerald-50 border border-slate-300 text-slate-700 text-xs font-bold px-3.5 py-2.5 rounded-xl cursor-pointer transition"
+                title="Exportar equipos, inspecciones y desvíos a Excel"
+              >
+                <FileSpreadsheet className="w-4 h-4 text-emerald-700" />
+                <span>Excel</span>
+              </button>
+              <button
+                onClick={() => exportarInventarioEquiposPDF({ equipos, inspecciones })}
+                className="flex items-center gap-1.5 bg-white hover:bg-rose-50 border border-slate-300 text-slate-700 text-xs font-bold px-3.5 py-2.5 rounded-xl cursor-pointer transition"
+                title="Exportar el inventario de equipos a PDF"
+              >
+                <FileText className="w-4 h-4 text-rose-700" />
+                <span>PDF inventario</span>
+              </button>
+            </>
+          ) : (
+            <button
+              onClick={() => exportarInspeccionesExcel(inspeccionesFiltradas)}
+              className="flex items-center gap-1.5 bg-white hover:bg-emerald-50 border border-slate-300 text-slate-700 text-xs font-bold px-3.5 py-2.5 rounded-xl cursor-pointer transition"
+              title="Exportar las inspecciones a Excel"
+            >
+              <FileSpreadsheet className="w-4 h-4 text-emerald-700" />
+              <span>Excel inspecciones</span>
+            </button>
+          )}
+        </div>
+      </div>
+
       {/* Aviso de código no registrado */}
       {avisoCodigo && (
         <div className="bg-amber-50 border-2 border-amber-300 text-amber-900 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
@@ -238,6 +346,7 @@ export default function EquiposView({ initialCodigo = null, onConsumirCodigoInic
       )}
 
       {/* Cómo funciona */}
+      {vista === 'equipos' && (
       <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 md:p-5">
         <div className="flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-slate-500 mb-3">
           <ShieldCheck className="w-4 h-4 text-blue-600" />
@@ -262,23 +371,29 @@ export default function EquiposView({ initialCodigo = null, onConsumirCodigoInic
           ))}
         </div>
       </div>
+      )}
 
       {/* Buscador */}
-      {equipos.length > 0 && (
+      {((vista === 'equipos' && equipos.length > 0) || (vista === 'inspecciones' && inspecciones.length > 0)) && (
         <div className="relative">
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
-            placeholder="Buscar por código, nombre, ubicación, obra o responsable…"
+            placeholder={
+              vista === 'equipos'
+                ? 'Buscar por código, nombre, ubicación, obra o responsable…'
+                : 'Buscar inspección por ID, equipo, inspector, resultado o desvío…'
+            }
             className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-800 focus:ring-2 focus:ring-blue-500 focus:outline-none"
           />
         </div>
       )}
 
-      {/* Listado */}
-      {equipos.length === 0 ? (
+      {/* Listado: equipos */}
+      {vista === 'equipos' ? (
+        equipos.length === 0 ? (
         <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-3">
           <div className="w-14 h-14 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center mx-auto">
             <QrCode className="w-7 h-7" />
@@ -392,6 +507,99 @@ export default function EquiposView({ initialCodigo = null, onConsumirCodigoInic
               </div>
             );
           })}
+        </div>
+      )
+      ) : (
+        <div className="space-y-3">
+          {inspeccionesFiltradas.length === 0 ? (
+            <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-2">
+              <div className="w-14 h-14 bg-slate-100 text-slate-400 rounded-full flex items-center justify-center mx-auto">
+                <ClipboardCheck className="w-7 h-7" />
+              </div>
+              <h3 className="text-base font-black text-slate-900">
+                {inspecciones.length === 0
+                  ? 'Todavía no hay inspecciones registradas'
+                  : 'No hay inspecciones con esa búsqueda'}
+              </h3>
+              <p className="text-xs text-slate-500 max-w-md mx-auto">
+                {inspecciones.length === 0
+                  ? 'Escaneá el QR de un equipo o tocá "Inspeccionar" para completar su checklist; acá queda el historial con su informe PDF.'
+                  : 'Probá con otro código, equipo o inspector.'}
+              </p>
+            </div>
+          ) : (
+            inspeccionesFiltradas.map((insp) => {
+              const noConformes = (insp.items || []).filter((i) => i.estado === 'NO CONFORME');
+              const desviosInsp = (insp.desviosIds || [])
+                .map((id) => desvios.find((d) => d.id === id))
+                .filter(Boolean);
+              return (
+                <div key={insp.id} className="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 flex flex-col gap-3">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-mono font-black text-[11px] bg-slate-900 text-white px-2 py-0.5 rounded-md">
+                          {insp.id}
+                        </span>
+                        <span
+                          className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-full border ${
+                            insp.resultado === 'CONFORME'
+                              ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                              : 'bg-amber-100 text-amber-800 border-amber-200'
+                          }`}
+                        >
+                          {insp.resultado}
+                        </span>
+                      </div>
+                      <div className="text-sm font-black text-slate-900 mt-1.5">
+                        {insp.equipoNombre}{' '}
+                        <span className="font-mono text-[10px] text-slate-500">({insp.equipoCodigo})</span>
+                      </div>
+                      <div className="text-[11px] text-slate-500 mt-0.5">
+                        {insp.fecha} {insp.hora} · Inspector: <strong>{insp.inspector}</strong> ·{' '}
+                        {(insp.items || []).length} ítems · {noConformes.length} no conforme
+                        {noConformes.length === 1 ? '' : 's'}
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => descargarPdfInspeccion(insp)}
+                      className="flex items-center gap-1.5 bg-white hover:bg-rose-50 border border-slate-300 text-slate-700 text-xs font-bold px-3 py-2 rounded-xl cursor-pointer transition shrink-0"
+                      title="Descargar informe PDF de la inspección"
+                    >
+                      <FileText className="w-4 h-4 text-rose-700" />
+                      <span>Informe PDF</span>
+                    </button>
+                  </div>
+
+                  {desviosInsp.length > 0 && (
+                    <div className="bg-amber-50/70 border border-amber-200 rounded-xl p-3 space-y-1.5">
+                      <div className="text-[10px] font-black uppercase tracking-wide text-amber-800">
+                        Desvíos generados ({desviosInsp.length})
+                      </div>
+                      {desviosInsp.map((d) => (
+                        <div key={d.id} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px]">
+                          <span className="font-mono font-black text-amber-800">{d.id}</span>
+                          <span className={`text-[10px] font-black uppercase px-1.5 py-0.5 rounded ${ESTADO_DESVIO_BADGE[d.estado] || ''}`}>
+                            {ESTADO_DESVIO_LABEL[d.estado] || d.estado}
+                          </span>
+                          <span className="font-semibold text-slate-800">{d.itemTexto}</span>
+                          <span className="text-slate-500">
+                            Resp.: {d.responsable || '—'} · Límite: {formatearFecha(d.fechaLimite)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {insp.observaciones && (
+                    <div className="text-[11px] text-slate-600">
+                      <strong>Observaciones:</strong> {insp.observaciones}
+                    </div>
+                  )}
+                </div>
+              );
+            })
+          )}
         </div>
       )}
 
