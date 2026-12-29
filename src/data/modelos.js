@@ -5,8 +5,8 @@
 export const MODELOS = [
   {
     id: 'constancia-visita',
-    titulo: 'Constancia de Visita HyS — Felipe René',
-    subtitulo: '26 puntos (Documentación y Condiciones), recomendaciones y doble firma',
+    titulo: 'Constancia de Visita HyS — unificada',
+    subtitulo: '26 puntos (Documentación y Condiciones), cabecera completa, recomendaciones y doble firma',
     icono: 'ClipboardCheck',
     colorBg: 'bg-blue-700 hover:bg-blue-800',
     colorBadge: 'bg-blue-100 text-blue-800'

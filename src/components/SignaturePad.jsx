@@ -2,7 +2,10 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { RotateCcw, PenTool } from 'lucide-react';
 
-export default function SignaturePad({ onSignatureChange }) {
+export default function SignaturePad({
+  onSignatureChange,
+  label = 'Firma Táctil del Capataz / M.M.O. (Firme con el dedo aquí):'
+}) {
   const canvasRef = useRef(null);
   const [isDrawing, setIsDrawing] = useState(false);
   const [hasSignature, setHasSignature] = useState(false);
@@ -20,15 +23,18 @@ export default function SignaturePad({ onSignatureChange }) {
   const getPos = (e) => {
     const canvas = canvasRef.current;
     const rect = canvas.getBoundingClientRect();
+    // El canvas se muestra al 100% del contenedor: escalar de CSS a píxeles reales.
+    const escalaX = canvas.width / rect.width;
+    const escalaY = canvas.height / rect.height;
     if (e.touches && e.touches.length > 0) {
       return {
-        x: e.touches[0].clientX - rect.left,
-        y: e.touches[0].clientY - rect.top
+        x: (e.touches[0].clientX - rect.left) * escalaX,
+        y: (e.touches[0].clientY - rect.top) * escalaY
       };
     }
     return {
-      x: e.clientX - rect.left,
-      y: e.clientY - rect.top
+      x: (e.clientX - rect.left) * escalaX,
+      y: (e.clientY - rect.top) * escalaY
     };
   };
 
@@ -77,7 +83,7 @@ export default function SignaturePad({ onSignatureChange }) {
       <div className="flex items-center justify-between">
         <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
           <PenTool className="w-3.5 h-3.5 text-slate-500" />
-          <span>Firma Táctil del Capataz / M.M.O. (Firme con el dedo aquí):</span>
+          <span>{label}</span>
         </label>
         {hasSignature && (
           <button

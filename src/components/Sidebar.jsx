@@ -24,7 +24,7 @@ export const NAV_ITEMS = [
   { id: 'legajo', label: 'Legajo digital', icono: FolderOpen, badge: '★' },
   { id: 'equipos', label: 'Equipos QR', icono: QrCode },
   { id: 'turnero', label: 'Inspecciones / Turnero', icono: HardHat },
-  { id: 'planillas', label: 'Planillas y Permisos', icono: FileSpreadsheet },
+  { id: 'planillas', label: 'Planillas', icono: FileSpreadsheet },
   { id: 'desvios', label: 'Desvíos', icono: AlertTriangle },
   { id: 'riesgos', label: 'Riesgos (ATS / APR)', icono: Gauge },
   { id: 'capacitaciones', label: 'Capacitaciones', icono: GraduationCap },

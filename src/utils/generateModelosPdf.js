@@ -3,7 +3,7 @@
 
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { getPerfilProfesional } from './perfilProfesional';
+import { getPerfilProfesional, lineaMatricula, contactoPerfil } from './perfilProfesional';
 
 const COLOR_ESTADO = {
   CONFORME: [22, 101, 52],
@@ -322,11 +322,10 @@ export function generarCapacitacionPDF({
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(203, 213, 225);
   doc.text(perfil.titulo || 'Higiene y Seguridad en el Trabajo', 14, 14);
-  const sub = [perfil.matricula ? `Mat.: ${perfil.matricula}` : null, perfil.localidad || null, perfil.telefono || null]
-    .filter(Boolean)
-    .join(' · ');
+  const sub = [lineaMatricula(perfil) || null, perfil.localidad || null].filter(Boolean).join(' · ');
   if (sub) doc.text(sub, 14, 19);
-  if (perfil.email) doc.text(perfil.email, 14, 24);
+  const contacto = contactoPerfil(perfil);
+  if (contacto) doc.text(contacto, 14, 24, { maxWidth: 110 });
 
   doc.setTextColor(255, 255, 255);
   doc.setFontSize(11);

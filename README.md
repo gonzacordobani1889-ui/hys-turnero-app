@@ -15,18 +15,19 @@ Aplicación web (PWA instalable) para relevar, documentar y respaldar las tareas
 - **Desvíos:** bandeja con estados (abierto → en verificación → cerrado), solución de mantenimiento con foto, verificación y cierre de HyS (o rechazo con motivo que reabre el desvío), reporte manual de observaciones y línea de tiempo por desvío.
 - **Trazabilidad:** registro de auditoría con fecha, acción, tipo de registro, quién, origen y detalle expandible; incluye inspecciones, desvíos, equipos, PTS, planillas, capacitaciones, ATS y APR.
 - **Inspecciones / Turnero:** 6 categorías críticas (altura, excavación, eléctrico/LOTO, espacios confinados, trabajo en caliente, izaje) con sub-tareas, marco normativo desplegable, guía técnica, checklist y PTS firmado en pantalla con PDF e historial.
-- **Planillas y Permisos:**
-  - Constancia de Visita HyS (26 ítems: 13 documentales + 13 de condiciones) con recomendaciones y doble firma.
-  - Control de Contratistas (18 ítems × hasta 4 contratistas A–D; Res. SRT 35/98, 51/97, 319/99 y 61/23).
-  - Permisos diarios de trabajo por categoría; en Altura activa la alerta de Res. SRT 61/23 desde 6 m.
-  - Check pre-uso de herramientas.
+- **Planillas (Fase A):** biblioteca de planillas oficiales y modelos con su base legal + **biblioteca normativa embebida** (19 normas con buscador, fichas, puntos clave y enlaces oficiales, sin necesidad de internet para consultar).
+  - **Constancia de Visita HyS unificada** (26 ítems: 13 documentales + 13 de condiciones, cabecera completa y doble firma).
+  - **Permiso de Trabajo Seguro Res. SRT 61/23** (modelo: verificaciones, EPP, actividades, riesgos, medidas, personal y firma).
+  - **Listas de verificación oficiales del Anexo III Res. SRT 61/23:** Silletas (24 ítems), Andamios colgantes (32), Andamios fijos/móviles (27), PEMP (26) y Trabajos en postes (20); con resultado Apto / Apto con observaciones / No apto / N/A y firmas.
+  - **Control de Contratistas** (18 ítems × hasta 4 contratistas A–D; Res. SRT 35/98, 51/97, 319/99 y 61/23), **permisos diarios** por categoría (Altura Res. 61/23 desde 6 m), **ATS/APR**, **check de herramientas** y **capacitación** siguen disponibles y se abren desde la biblioteca.
+  - **Encabezado del emisor:** personal (nombre, título, matrícula con colegio y número, localidad) o empresa emisora (razón social, CUIT, logo/datos + profesional); **email y teléfono ocultos por defecto** (opt-in por planilla y por perfil).
 - **Riesgos:** ATS (Análisis de Trabajo Seguro) y APR (Análisis de Riesgos con matriz probabilidad × consecuencia).
 - **Capacitaciones:** 8 módulos (incluida Charla Operativa 5 min, Res. SRT 61/23) con temario, datos editables, lista de asistentes y constancia PDF conforme al Art. 10°, Inc. D, Ley 19.587.
 - **Entrega de EPP:** catálogo de EPP, selección por trabajador, firma del trabajador, constancia PDF (Res. SRT 299/11), historial y Excel.
 - **Exportaciones:** Excel (.xlsx) y PDF en Desvíos, Trazabilidad, Equipos/Inspecciones, Legajo y EPP; exportación completa a Excel desde Sincronización; respaldo JSON importable.
 - **Sincronización:** estado online/offline, resumen de datos locales, **respaldo automático en la nube (Supabase)** con login por Google o email, restauración en dispositivo nuevo y respaldo manual JSON/Excel.
 - **Asistente de campo:** guía por reglas, 100 % offline.
-- **Perfil profesional:** nombre, título, matrícula, localidad, email y teléfono; se guarda en el dispositivo y se imprime en los encabezados de los PDF que lo usan.
+- **Perfil profesional:** nombre, título, matrícula (colegio/entidad + número), localidad, email y teléfono; opcionalmente empresa emisora (razón social, CUIT, domicilio). Se guarda en el dispositivo. **Email y teléfono no se imprimen en los PDF por defecto**: se activan con “Mostrar mi email y teléfono en los PDFs” o por planilla.
 
 ## Tecnologías
 
@@ -68,6 +69,15 @@ Los datos quedan **en el navegador del dispositivo**:
 
 Las fotos de los desvíos se comprimen a JPEG (~900 px) para caber en `localStorage`; si el dispositivo se queda sin espacio, la app avisa y pide una foto más liviana o liberar espacio.
 
+## Módulo Planillas — estado
+
+- **Fase A (implementada):** biblioteca legal + planillas oficiales/modelos + encabezado personal/empresa + PDFs con firmas. Funciona offline; no guarda registros en la nube todavía.
+- **Fase B (próxima):** “Mis planillas” — constructor de planillas propias, duplicar oficiales, subir PDF/imagen y guardar en Supabase (tablas `planillas` + bucket `planillas-archivos`).
+- **Fase C (próxima):** registros completados en obra, guardados en `planilla_registros`, historial y sincronización offline.
+- El SQL de las tablas y el bucket ya está en [`supabase/planillas.sql`](supabase/planillas.sql) (ejecutar una vez en el SQL Editor cuando se active la Fase B).
+- **Pendiente de la biblioteca:** completar textos completos/anexos de las normas que hoy tienen ficha + enlace oficial (Ley 19.587, Dec. 351/79, Dec. 911/96, etc.) y la matriz de “Sistemas de arresto de caídas personales” del Anexo III.
+- **Pendiente de alineación:** constancia de EPP al formulario obligatorio de la Res. SRT 299/11; mejoras de firma/temario en Capacitación y de firmas en Control de Contratistas.
+
 ## Respaldo en la nube (Supabase)
 
 Objetivo: que no se pierdan los datos si se borra el navegador, se cambia de teléfono o se pierde el dispositivo. La app sigue funcionando **100 % offline**; la nube es el seguro.
@@ -93,7 +103,8 @@ src/
   data/                Normativa, plantillas, capacitaciones y herramientas
   utils/               Almacenamiento local, backup, nube (Supabase) y generadores de PDF/Excel
 public/                Manifest, service worker e íconos
-supabase/              SQL de configuración (bucket y políticas del respaldo)
+supabase/              SQL de configuración (respaldo y tablas/bucket de Planillas)
+docs/                  Diseño del módulo Planillas y fotos de referencia locales (ignoradas por git)
 ```
 
 ## Despliegue

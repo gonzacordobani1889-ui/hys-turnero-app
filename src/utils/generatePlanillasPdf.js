@@ -6,13 +6,28 @@
 
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { getPerfilProfesional } from './perfilProfesional';
+import {
+  getPerfilProfesional,
+  lineaMatricula,
+  contactoPerfil,
+  hayEmpresaEmisora
+} from './perfilProfesional';
 
-export function dibujarEncabezadoProfesional(doc, tituloDoc, codigo, fechaTexto) {
-  const perfil = getPerfilProfesional();
+// Encabezado de PDF. Opciones (todas opcionales, para no romper los generadores existentes):
+//  - perfil: perfil a usar (por defecto, el guardado en el dispositivo)
+//  - modo: 'personal' (por defecto) | 'empresa' (empresa emisora + profesional responsable)
+//  - incluirContacto: true/false; si no se pasa, usa perfil.mostrarContacto (por defecto false)
+//  - empresa: { nombre, cuit, direccion, localidad } para modo empresa
+export function dibujarEncabezadoProfesional(doc, tituloDoc, codigo, fechaTexto, opciones = {}) {
+  const perfil = opciones.perfil || getPerfilProfesional();
   const pageWidth = doc.internal.pageSize.getWidth();
+  const modo = opciones.modo || 'personal';
+  const incluirContacto =
+    opciones.incluirContacto === undefined ? !!perfil.mostrarContacto : !!opciones.incluirContacto;
+  const empresa = { ...perfil, ...(opciones.empresa || {}) };
+  const usarEmpresa = modo === 'empresa' && hayEmpresaEmisora(empresa);
 
-  // Banda izquierda (datos profesional) + banda derecha (título del documento)
+  // Banda izquierda (datos del emisor) + banda derecha (título del documento)
   doc.setFillColor(15, 23, 42);
   doc.rect(0, 0, pageWidth, 27, 'F');
 
@@ -20,30 +35,53 @@ export function dibujarEncabezadoProfesional(doc, tituloDoc, codigo, fechaTexto)
   doc.setFillColor(37, 99, 235);
   doc.rect(0, 27, pageWidth, 1.5, 'F');
 
-  // Izquierda: Felipe René
   doc.setTextColor(255, 255, 255);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(12.5);
-  doc.text(perfil.nombre || 'Felipe René', 12, 9);
+  const lineaContacto = contactoPerfil(perfil, incluirContacto);
 
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
-  doc.setTextColor(203, 213, 225);
-  doc.text(perfil.titulo || 'Higiene y Seguridad en el Trabajo', 12, 14);
+  if (usarEmpresa) {
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(12.5);
+    doc.text((empresa.empresaNombre || '').toUpperCase(), 12, 9, { maxWidth: pageWidth / 2 - 12 });
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.setTextColor(203, 213, 225);
+    const lineaEmpresa = [
+      'Servicio de Higiene y Seguridad',
+      empresa.empresaCuit ? `CUIT ${empresa.empresaCuit}` : null
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    doc.text(lineaEmpresa, 12, 14);
 
-  const lineaMat = [
-    perfil.matricula ? `Mat.: ${perfil.matricula}` : null,
-    perfil.localidad || null
-  ].filter(Boolean).join(' · ');
-  if (lineaMat) doc.text(lineaMat, 12, 19);
+    const lineaProf = [perfil.nombre || null, lineaMatricula(perfil) || null]
+      .filter(Boolean)
+      .join(' · ');
+    if (lineaProf) doc.text(lineaProf, 12, 19, { maxWidth: pageWidth / 2 - 8 });
+    if (lineaContacto) doc.text(lineaContacto, 12, 24, { maxWidth: pageWidth / 2 - 8 });
+  } else {
+    // Izquierda: profesional
+    doc.setTextColor(255, 255, 255);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(12.5);
+    doc.text(perfil.nombre || 'Felipe René', 12, 9);
 
-  const lineaContacto = [perfil.email || null, perfil.telefono || null].filter(Boolean).join(' · ');
-  if (lineaContacto) doc.text(lineaContacto, 12, 24);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.setTextColor(203, 213, 225);
+    doc.text(perfil.titulo || 'Higiene y Seguridad en el Trabajo', 12, 14);
+
+    const lineaMat = [lineaMatricula(perfil) || null, perfil.localidad || null]
+      .filter(Boolean)
+      .join(' · ');
+    if (lineaMat) doc.text(lineaMat, 12, 19);
+
+    if (lineaContacto) doc.text(lineaContacto, 12, 24);
+  }
 
   // Derecha: título + código + fecha
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10.5);
+  doc.setFontSize(tituloDoc.length > 30 ? 9 : 10.5);
   doc.text(tituloDoc, pageWidth - 12, 10, { align: 'right' });
 
   doc.setFont('helvetica', 'normal');

@@ -3,7 +3,7 @@
 
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { getPerfilProfesional } from './perfilProfesional';
+import { getPerfilProfesional, lineaMatricula, contactoPerfil } from './perfilProfesional';
 import { calcularEstadoVigencia, calcularResumenCumplimiento } from './storageLegajo';
 
 const LABEL_ESTADO = {
@@ -50,10 +50,10 @@ export function generarResumenLegajoPDF({ obra, documentos }) {
   doc.setFontSize(8);
   doc.setTextColor(203, 213, 225);
   doc.text(perfil.titulo || 'Higiene y Seguridad en el Trabajo', 12, 14);
-  const mat = [perfil.matricula ? `Mat.: ${perfil.matricula}` : null, perfil.localidad || null].filter(Boolean).join(' · ');
+  const mat = [lineaMatricula(perfil) || null, perfil.localidad || null].filter(Boolean).join(' · ');
   if (mat) doc.text(mat, 12, 19);
-  const cont = [perfil.email || null, perfil.telefono || null].filter(Boolean).join(' · ');
-  if (cont) doc.text(cont, 12, 24);
+  const cont = contactoPerfil(perfil);
+  if (cont) doc.text(cont, 12, 24, { maxWidth: 110 });
 
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');

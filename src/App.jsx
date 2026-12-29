@@ -37,7 +37,8 @@ import CheckHerramientas from './components/CheckHerramientas';
 import ATSForm from './components/ATSForm';
 import APRForm from './components/APRForm';
 import Capacitaciones from './components/Capacitaciones';
-import ConstanciaVisitaForm from './components/ConstanciaVisitaForm';
+import PlanillasView from './components/PlanillasView';
+import PlanillaRunner from './components/PlanillaRunner';
 import ControlContratistasForm from './components/ControlContratistasForm';
 import PermisoTrabajoForm from './components/PermisoTrabajoForm';
 import Asistente from './components/Asistente';
@@ -61,7 +62,7 @@ const TITULO_TAB = {
   legajo: 'Legajo Digital',
   equipos: 'Equipos e Inspecciones QR',
   turnero: 'Inspecciones y Turnero',
-  planillas: 'Planillas y Permisos',
+  planillas: 'Planillas',
   desvios: 'Desvíos',
   riesgos: 'Riesgos (ATS / APR)',
   capacitaciones: 'Capacitaciones',
@@ -200,7 +201,7 @@ export default function App() {
   const renderModeloActivo = () => {
     switch (modeloSeleccionado) {
       case 'constancia-visita':
-        return <ConstanciaVisitaForm onBack={cerrarModelo} />;
+        return <PlanillaRunner plantillaId="constancia-visita" onBack={cerrarModelo} />;
       case 'control-contratistas':
         return <ControlContratistasForm onBack={cerrarModelo} />;
       case 'permisos-trabajo':
@@ -300,11 +301,7 @@ export default function App() {
           />
         );
       case 'planillas':
-        return renderGrillaModelos(
-          ['constancia-visita', 'control-contratistas', 'permisos-trabajo', 'check-herramientas'],
-          'Planillas y Permisos de Trabajo',
-          'Formularios oficiales listos para completar en campo y exportar en PDF con encabezado de Felipe René.'
-        );
+        return <PlanillasView onAbrirModelo={abrirModelo} onIrTab={irTab} />;
       case 'riesgos':
         return renderGrillaModelos(
           ['ats', 'apr'],
