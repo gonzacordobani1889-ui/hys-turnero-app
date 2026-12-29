@@ -27,3 +27,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Fotos de planillas de referencia (formularios de terceros, no se publican)
+docs/planillas-referencia/
