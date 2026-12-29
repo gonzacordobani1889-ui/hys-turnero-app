@@ -72,7 +72,7 @@ Las fotos de los desvíos se comprimen a JPEG (~900 px) para caber en `localStor
 
 Objetivo: que no se pierdan los datos si se borra el navegador, se cambia de teléfono o se pierde el dispositivo. La app sigue funcionando **100 % offline**; la nube es el seguro.
 
-1. **Configurar Supabase** (una vez): correr [`supabase/setup.sql`](supabase/setup.sql) en el SQL Editor. Crea el bucket privado `respaldos` y las políticas para que cada usuario solo acceda a su carpeta.
+1. **Configurar Supabase** (una vez): en **Storage → New bucket** crear el bucket privado `respaldos` (Public bucket desactivado) y luego correr [`supabase/setup.sql`](supabase/setup.sql) en el SQL Editor, que crea la política para que cada usuario solo acceda a su propia carpeta.
 2. **Usuarios:** Authentication → Users → Add user (email + contraseña, con *Auto Confirm User*). Para Google: Authentication → Providers → Google (Client ID/Secret de Google Cloud) y agregar `https://<proyecto>.supabase.co/auth/v1/callback` como redirect URI en Google Cloud. Configurar Site URL y Redirect URLs en Authentication → URL Configuration.
 3. **App:** en **Sincronización** iniciar sesión. El primer ingreso crea el respaldo inicial; después, cada cambio se sube automáticamente (debounce ~2,5 s, cola offline y reintento al volver la señal). En un dispositivo nuevo se inicia sesión y se elige **Restaurar desde la nube**.
 4. **Seguridad:** la app usa la **publishable key** (`sb_publishable_...`), que es pública por diseño; la clave **secreta** (`sb_secret_...` / `service_role`) nunca va en el cliente. La privacidad la garantizan las políticas RLS del bucket.
