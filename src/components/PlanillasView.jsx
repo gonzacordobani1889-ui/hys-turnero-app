@@ -53,6 +53,9 @@ function contarItems(plantilla) {
   let total = 0;
   for (const s of plantilla.secciones || []) {
     if (s.tipo === 'checklist' || s.tipo === 'checkboxGroup') total += s.items.length;
+    if (s.tipo === 'matriz') {
+      total += (s.grupos || []).reduce((acc, g) => acc + g.items.length, 0);
+    }
   }
   return total;
 }

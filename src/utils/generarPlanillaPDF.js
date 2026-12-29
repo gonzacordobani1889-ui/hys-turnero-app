@@ -6,9 +6,9 @@
 
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { getPerfilProfesional, lineaMatricula } from './perfilProfesional';
-import { dibujarEncabezadoProfesional } from './generatePlanillasPdf';
-import { codigosBaseLegal } from '../data/normas';
+import { getPerfilProfesional, lineaMatricula } from './perfilProfesional.js';
+import { dibujarEncabezadoProfesional } from './generatePlanillasPdf.js';
+import { codigosBaseLegal } from '../data/normas.js';
 
 const TITULOS_PDF = {
   'constancia-visita': 'CONSTANCIA DE VISITA HyS',
@@ -17,7 +17,13 @@ const TITULOS_PDF = {
   'checklist-andamios-colgantes-61-23': 'CHECKLIST · ANDAMIOS COLGANTES',
   'checklist-andamios-fijos-moviles-61-23': 'CHECKLIST · ANDAMIOS FIJOS/MÓVILES',
   'checklist-pemp-61-23': 'CHECKLIST · PEMP',
-  'checklist-trabajos-en-postes-61-23': 'CHECKLIST · TRABAJOS EN POSTES'
+  'checklist-trabajos-en-postes-61-23': 'CHECKLIST · TRABAJOS EN POSTES',
+  'checklist-sistemas-arresto-61-23': 'CHECKLIST · ARRESTO DE CAÍDAS',
+  'medicion-iluminacion-84-12': 'MEDICIÓN DE ILUMINACIÓN',
+  'medicion-ruido-85-12': 'MEDICIÓN DE RUIDO',
+  'evaluacion-ergonomica-886-15': 'EVALUACIÓN ERGONÓMICA',
+  'medicion-puesta-a-tierra-900-15': 'MEDICIÓN DE PUESTA A TIERRA',
+  'checklist-excavaciones-503-14': 'CHECKLIST DE EXCAVACIONES'
 };
 
 const MARGEN = 14;
@@ -93,6 +99,7 @@ function dibujarTextoLibre(doc, texto, y) {
  * @param {object} params.checks marcas de checkboxGroup { [seccionId]: { [indice]: true } }
  * @param {object} params.textos textos libres { [seccionId]: string }
  * @param {object} params.tablas filas de tablas { [seccionId]: Array<object> }
+ * @param {object} params.matrices valores de matriz { [seccionId]: { "grupo-item-columna": "MB" } }
  * @param {object} params.firmas firmas { [firmaId]: dataURL }
  * @param {string} params.modoEmisor 'personal' | 'empresa'
  * @param {boolean} params.incluirContacto true para imprimir email/teléfono
@@ -108,6 +115,7 @@ export function generarPlanillaPDF({
   checks = {},
   textos = {},
   tablas = {},
+  matrices = {},
   firmas = {},
   modoEmisor = 'personal',
   incluirContacto = false,
@@ -294,6 +302,54 @@ export function generarPlanillaPDF({
             overflow: 'linebreak'
           },
           headStyles: { fillColor: [15, 23, 42], textColor: [255, 255, 255], fontSize: 7.6 },
+          columnStyles
+        });
+        y = doc.lastAutoTable.finalY + 4;
+      }
+    } else if (seccion.tipo === 'matriz') {
+      const cols = seccion.columnasEquipo || 5;
+      const valores = matrices[seccion.id] || {};
+      for (const [gi, grupo] of (seccion.grupos || []).entries()) {
+        y = nuevaPaginaSiHaceFalta(doc, y, 26);
+        y = dibujarTituloSeccion(doc, `${seccion.titulo} — ${grupo.titulo}`, y);
+        if (gi === 0) {
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(7);
+          doc.setTextColor(100, 116, 139);
+          doc.text(
+            `Resultado por punto: ${(seccion.opciones || []).join(' / ')}. Completar solo los equipos identificados.`,
+            MARGEN,
+            y + 1.5,
+            { maxWidth: ANCHO_UTIL }
+          );
+          y += 5;
+        }
+        const head = [[
+          'Punto de control',
+          ...Array.from({ length: cols }, (_, c) => `Eq. ${c + 1}`)
+        ]];
+        const body = grupo.items.map((item, i) => [
+          item,
+          ...Array.from({ length: cols }, (_, c) => valores[`${gi}-${i}-${c}`] || '')
+        ]);
+        const columnStyles = { 0: { cellWidth: ANCHO_UTIL - cols * 18 } };
+        for (let c = 0; c < cols; c += 1) {
+          columnStyles[c + 1] = { cellWidth: 18, halign: 'center', fontStyle: 'bold' };
+        }
+        autoTable(doc, {
+          startY: y,
+          head,
+          body,
+          margin: { left: MARGEN, right: MARGEN },
+          theme: 'grid',
+          styles: {
+            fontSize: 7.3,
+            cellPadding: 1.25,
+            lineColor: [203, 213, 225],
+            textColor: [30, 41, 59],
+            overflow: 'linebreak'
+          },
+          headStyles: { fillColor: [15, 23, 42], textColor: [255, 255, 255], fontSize: 7.3 },
           columnStyles
         });
         y = doc.lastAutoTable.finalY + 4;

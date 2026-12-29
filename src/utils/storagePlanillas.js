@@ -99,6 +99,7 @@ export async function guardarRegistroEnNube({ registro, pdfBlob }) {
       checks: registro.checks || {},
       textos: registro.textos || {},
       tablas: registro.tablas || {},
+      matrices: registro.matrices || {},
       firmas: registro.firmas || {},
       modoEmisor: registro.modoEmisor || 'personal',
       incluirContacto: !!registro.incluirContacto
@@ -169,6 +170,7 @@ export async function listarRegistrosNube() {
       checks: row.data?.checks || {},
       textos: row.data?.textos || {},
       tablas: row.data?.tablas || {},
+      matrices: row.data?.matrices || {},
       firmas: row.data?.firmas || {},
       modoEmisor: row.data?.modoEmisor || 'personal',
       incluirContacto: !!row.data?.incluirContacto,
@@ -223,6 +225,7 @@ export function descargarPDFRegistro(registro) {
     checks: registro.checks || {},
     textos: registro.textos || {},
     tablas: registro.tablas || {},
+    matrices: registro.matrices || {},
     firmas: registro.firmas || {},
     modoEmisor: registro.modoEmisor || 'personal',
     incluirContacto: !!registro.incluirContacto,

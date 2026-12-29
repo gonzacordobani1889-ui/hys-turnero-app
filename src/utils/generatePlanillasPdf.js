@@ -11,7 +11,7 @@ import {
   lineaMatricula,
   contactoPerfil,
   hayEmpresaEmisora
-} from './perfilProfesional';
+} from './perfilProfesional.js';
 
 // Encabezado de PDF. Opciones (todas opcionales, para no romper los generadores existentes):
 //  - perfil: perfil a usar (por defecto, el guardado en el dispositivo)

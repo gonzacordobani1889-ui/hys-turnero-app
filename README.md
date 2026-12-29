@@ -18,7 +18,8 @@ Aplicación web (PWA instalable) para relevar, documentar y respaldar las tareas
 - **Planillas (Fase A):** biblioteca de planillas oficiales y modelos con su base legal + **biblioteca normativa embebida** (19 normas con buscador, fichas, puntos clave y enlaces oficiales, sin necesidad de internet para consultar).
   - **Constancia de Visita HyS unificada** (26 ítems: 13 documentales + 13 de condiciones, cabecera completa y doble firma).
   - **Permiso de Trabajo Seguro Res. SRT 61/23** (modelo: verificaciones, EPP, actividades, riesgos, medidas, personal y firma).
-  - **Listas de verificación oficiales del Anexo III Res. SRT 61/23:** Silletas (24 ítems), Andamios colgantes (32), Andamios fijos/móviles (27), PEMP (26) y Trabajos en postes (20); con resultado Apto / Apto con observaciones / No apto / N/A y firmas.
+  - **Listas de verificación oficiales del Anexo III Res. SRT 61/23:** Silletas (24 ítems), Andamios colgantes (32), Andamios fijos/móviles (27), PEMP (26), Trabajos en postes (20) y **Sistemas de arresto de caídas personales** (matriz de arnés anticaídas y cabo de vida × hasta 5 equipos, con MB/B/R/NC); con resultado Apto / Apto con observaciones / No apto / N/A y firmas. Con esto queda cubierto todo el Anexo III.
+  - **Mediciones y excavaciones (modelos):** iluminación (Res. 84/12), ruido (85/12), evaluación ergonómica (886/15), puesta a tierra (900/15) y checklist de excavaciones (503/14); cada uno con su base legal, tablas de medición, conclusiones y firmas.
   - **Control de Contratistas** (18 ítems × hasta 4 contratistas A–D; Res. SRT 35/98, 51/97, 319/99 y 61/23), **permisos diarios** por categoría (Altura Res. 61/23 desde 6 m), **ATS/APR**, **check de herramientas** y **capacitación** siguen disponibles y se abren desde la biblioteca.
   - **Encabezado del emisor:** personal (nombre, título, matrícula con colegio y número, localidad) o empresa emisora (razón social, CUIT, logo/datos + profesional); **email y teléfono ocultos por defecto** (opt-in por planilla y por perfil).
 - **Riesgos:** ATS (Análisis de Trabajo Seguro) y APR (Análisis de Riesgos con matriz probabilidad × consecuencia).
@@ -78,7 +79,8 @@ Las fotos de los desvíos se comprimen a JPEG (~900 px) para caber en `localStor
   - Si la tabla/bucket no existen todavía, el guardado en la nube se hace igual a través del respaldo automático (no se pierde la planilla).
 - **Fase B (próxima):** constructor de planillas propias, duplicar oficiales y subir planillas en PDF/imagen a `planillas` + bucket.
 - **Fase C (parcial):** el registro en `planilla_registros` y la reimpresión ya funcionan; faltan borradores, edición/enmienda y cola offline explícita.
-- **Pendiente de la biblioteca:** completar textos completos/anexos de las normas que hoy tienen ficha + enlace oficial (Ley 19.587, Dec. 351/79, Dec. 911/96, etc.) y la matriz de “Sistemas de arresto de caídas personales” del Anexo III.
+- **Pendiente de la biblioteca:** completar textos completos/anexos de las normas que hoy tienen ficha + enlace oficial (Ley 19.587, Dec. 351/79, Dec. 911/96, etc.).
+- **Planillas próximas:** RGRL (Res. 463/09), RAR (Res. 37/10) y Programa de Seguridad (Res. 51/97), que ya figuran como “próximamente” en la biblioteca.
 - **Pendiente de alineación:** constancia de EPP al formulario obligatorio de la Res. SRT 299/11; mejoras de firma/temario en Capacitación y de firmas en Control de Contratistas.
 
 ## Respaldo en la nube (Supabase)

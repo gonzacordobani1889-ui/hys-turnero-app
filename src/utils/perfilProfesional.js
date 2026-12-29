@@ -4,7 +4,7 @@
 // Privacidad: el email y el teléfono NO se imprimen por defecto en los PDFs.
 // Se habilitan con `mostrarContacto` (interruptor del perfil) o por planilla/registro.
 
-import { notificarCambioDatos } from './eventosDatos';
+import { notificarCambioDatos } from './eventosDatos.js';
 
 const CLAVE_PERFIL = 'hys_perfil_profesional_v1';
 

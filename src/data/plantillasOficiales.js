@@ -9,7 +9,7 @@
 //  - tabla:       filas y columnas (opcional columna "firmaPapel")
 //  - firmas:      van en el campo `firmas` de la plantilla
 
-import { ITEMS_VISITA_DOCUMENTACION, ITEMS_VISITA_CONDICIONES } from './planillas';
+import { ITEMS_VISITA_DOCUMENTACION, ITEMS_VISITA_CONDICIONES } from './planillas.js';
 
 export const OPCIONES_VISITA = ['Cumple', 'No cumple', 'N/A'];
 export const OPCIONES_APTO = ['Apto', 'Apto con Obs.', 'No Apto', 'No Aplica'];
@@ -161,6 +161,36 @@ const ITEMS_POSTES = [
   'Las escaleras extensibles deberán ser dieléctricas y contarán con elementos y partes adecuadas.',
   'Señalización / demarcación / zona de exclusión.',
   'Cordinos como sistema de retención de herramientas, máquinas herramientas o insumos.'
+];
+
+// Anexo III — Sistemas de arresto de caídas personales (puntos de control)
+const ITEMS_ARNES_ANTICAIDAS = [
+  'Cintas textiles general',
+  'Bandas dorsales',
+  'Bandas pectorales',
+  'Banda cadera',
+  'Perneras',
+  'Hebillas metálicas',
+  'Hebillas plásticas',
+  'Herrajes de conexión',
+  'Fijación superior esternón',
+  'Fijación de perneras',
+  'Anilla D dorsal',
+  'Anilla ventral',
+  'Etiquetas del equipo',
+  'Etiquetas de identificación',
+  'Indicador de impacto',
+  'Dispositivo antitrauma',
+  'Costuras',
+  'Mosquetón 1',
+  'Mosquetón 2'
+];
+
+const ITEMS_CABO_DE_VIDA = [
+  'Cintas textiles general',
+  'Costuras',
+  'Elástico de amortiguación',
+  'Amortiguador de caída'
 ];
 
 const CAMPOS_ANEXO_III = [
@@ -403,19 +433,366 @@ export const PLANTILLAS_OFICIALES = [
     nombre: 'Lista de verificación — Trabajos en postes',
     descripcion: 'Res. SRT 61/23, Anexo III. 20 ítems de verificación de equipos operativos.',
     items: ITEMS_POSTES
-  })
+  }),
+  {
+    id: 'checklist-sistemas-arresto-61-23',
+    nombre: 'Verificación — Sistemas de arresto de caídas personales',
+    descripcion:
+      'Res. SRT 61/23, Anexo III. Puntos de control de arnés anticaídas y cabo de vida (MB / B / R / NC) para hasta 5 equipos.',
+    categoria: 'Altura — equipos operativos',
+    tipo: 'oficial',
+    baseLegal: ['res-srt-61-23', 'res-srt-231-96'],
+    codigoPrefijo: 'ARR',
+    version: '1.0',
+    nota:
+      'Planilla oficial de la Res. SRT 61/23, Anexo III (IF-2023-144412806-APN-GP#SRT). Referencias: MB = Muy bueno; B = Bueno; R = Regular; NC = No cumple condiciones mínimas. Completá los puntos de control de cada equipo identificado. El documento o sus duplicados debe permanecer en el Legajo Técnico de Obra. Formato PDF adaptado por la app.',
+    campos: [
+      { id: 'razonSocial', etiqueta: 'Razón social del empleador', tipo: 'texto', requerido: true, ancho: 8 },
+      { id: 'cuit', etiqueta: 'CUIT', tipo: 'texto', ancho: 4 },
+      { id: 'domicilio', etiqueta: 'Domicilio de la obra', tipo: 'texto', ancho: 8 },
+      { id: 'fecha', etiqueta: 'Fecha de verificación', tipo: 'fecha', requerido: true, ancho: 4 },
+      { id: 'localidad', etiqueta: 'Localidad', tipo: 'texto', ancho: 4 },
+      { id: 'provincia', etiqueta: 'Provincia', tipo: 'texto', ancho: 4 }
+    ],
+    secciones: [
+      {
+        tipo: 'tabla',
+        id: 'equipos',
+        titulo: 'Equipos verificados (hasta 5)',
+        columnas: [
+          { id: 'identificacion', etiqueta: 'N° / código de identificación interno del equipo' },
+          { id: 'correspondencia', etiqueta: 'Correspondencia equipo y tarea' },
+          {
+            id: 'condiciones',
+            etiqueta: '¿En condiciones operativas?',
+            tipo: 'select',
+            opciones: ['Sí', 'No']
+          }
+        ],
+        filas: 5
+      },
+      {
+        tipo: 'matriz',
+        id: 'puntos',
+        titulo: 'Puntos de control',
+        equiposTablaId: 'equipos',
+        columnasEquipo: 5,
+        opciones: ['MB', 'B', 'R', 'NC'],
+        grupos: [
+          { titulo: 'ARNÉS ANTICAÍDAS', items: ITEMS_ARNES_ANTICAIDAS },
+          { titulo: 'CABO DE VIDA', items: ITEMS_CABO_DE_VIDA }
+        ]
+      },
+      {
+        tipo: 'textarea',
+        id: 'observaciones',
+        etiqueta: 'Observaciones / equipos multimarca - especificación',
+        filas: 3
+      }
+    ],
+    firmas: [
+      { id: 'responsable', etiqueta: 'Firma responsable operativo del empleador', requerido: true },
+      { id: 'hys', etiqueta: 'Firma servicio de Higiene y Seguridad Laboral', requerido: true }
+    ]
+  },
+  // ── Mediciones (modelos de planilla; los protocolos fijan metodología y valores) ──
+  {
+    id: 'medicion-iluminacion-84-12',
+    nombre: 'Planilla de medición de iluminación',
+    descripcion:
+      'Modelo de acta de medición de iluminación: datos del establecimiento, instrumento, puntos medidos y conclusión.',
+    categoria: 'Mediciones',
+    tipo: 'modelo',
+    baseLegal: ['res-srt-84-12', 'dec-351-79'],
+    codigoPrefijo: 'ILU',
+    version: '1.0',
+    nota:
+      'Modelo de planilla de medición. El protocolo de la Res. SRT 84/12 define instrumentos, metodología, puntos de muestreo y valores mínimos exigibles. No es un formato oficial de la SRT. Verificar el protocolo vigente y la calibración del instrumento.',
+    campos: [
+      { id: 'empresa', etiqueta: 'Empresa / razón social', tipo: 'texto', requerido: true, ancho: 8 },
+      { id: 'cuit', etiqueta: 'CUIT', tipo: 'texto', ancho: 4 },
+      { id: 'domicilio', etiqueta: 'Domicilio / obra', tipo: 'texto', ancho: 8 },
+      { id: 'localidad', etiqueta: 'Localidad', tipo: 'texto', ancho: 4 },
+      { id: 'provincia', etiqueta: 'Provincia', tipo: 'texto', ancho: 4 },
+      { id: 'fecha', etiqueta: 'Fecha de medición', tipo: 'fecha', requerido: true, ancho: 4 },
+      { id: 'sector', etiqueta: 'Sector / puesto', tipo: 'texto', ancho: 8 },
+      { id: 'instrumento', etiqueta: 'Instrumento / modelo / N° serie', tipo: 'texto', ancho: 8 },
+      { id: 'calibracion', etiqueta: 'Calibración / vencimiento', tipo: 'texto', ancho: 4 }
+    ],
+    secciones: [
+      {
+        tipo: 'tabla',
+        id: 'mediciones',
+        titulo: 'Puntos de medición',
+        columnas: [
+          { id: 'punto', etiqueta: 'Punto' },
+          { id: 'sector', etiqueta: 'Sector / puesto' },
+          { id: 'valor', etiqueta: 'Medición (lux)' },
+          { id: 'minimo', etiqueta: 'Valor mínimo exigido (lux)' },
+          { id: 'cumple', etiqueta: '¿Cumple?', tipo: 'select', opciones: ['Sí', 'No', 'N/A'] }
+        ],
+        filas: 8
+      },
+      {
+        tipo: 'textarea',
+        id: 'conclusiones',
+        etiqueta: 'Observaciones y conclusiones',
+        filas: 4
+      }
+    ],
+    firmas: [
+      { id: 'hys', etiqueta: 'Firma del profesional de Higiene y Seguridad', requerido: true },
+      { id: 'empresa', etiqueta: 'Firma de la empresa', requerido: true }
+    ]
+  },
+  {
+    id: 'medicion-ruido-85-12',
+    nombre: 'Planilla de medición de ruido',
+    descripcion:
+      'Modelo de acta de medición de ruido: instrumento, puestos, niveles de presión sonora, tiempo de exposición y conclusión.',
+    categoria: 'Mediciones',
+    tipo: 'modelo',
+    baseLegal: ['res-srt-85-12', 'dec-351-79'],
+    codigoPrefijo: 'RUI',
+    version: '1.0',
+    nota:
+      'Modelo de planilla de medición. El protocolo de la Res. SRT 85/12 define instrumentos, metodología, criterios de valoración y niveles de exposición. No es un formato oficial de la SRT. Verificar el protocolo vigente y la calibración del instrumento.',
+    campos: [
+      { id: 'empresa', etiqueta: 'Empresa / razón social', tipo: 'texto', requerido: true, ancho: 8 },
+      { id: 'cuit', etiqueta: 'CUIT', tipo: 'texto', ancho: 4 },
+      { id: 'domicilio', etiqueta: 'Domicilio / obra', tipo: 'texto', ancho: 8 },
+      { id: 'localidad', etiqueta: 'Localidad', tipo: 'texto', ancho: 4 },
+      { id: 'provincia', etiqueta: 'Provincia', tipo: 'texto', ancho: 4 },
+      { id: 'fecha', etiqueta: 'Fecha de medición', tipo: 'fecha', requerido: true, ancho: 4 },
+      { id: 'instrumento', etiqueta: 'Instrumento / modelo / N° serie', tipo: 'texto', ancho: 8 },
+      { id: 'calibracion', etiqueta: 'Calibración / vencimiento', tipo: 'texto', ancho: 4 },
+      { id: 'jornada', etiqueta: 'Jornada / duración', tipo: 'texto', ancho: 4 }
+    ],
+    secciones: [
+      {
+        tipo: 'tabla',
+        id: 'mediciones',
+        titulo: 'Puestos evaluados',
+        columnas: [
+          { id: 'puesto', etiqueta: 'Puesto / sector' },
+          { id: 'nps', etiqueta: 'Nivel de presión sonora (dBA)' },
+          { id: 'tiempo', etiqueta: 'Tiempo de exposición (h)' },
+          { id: 'dosis', etiqueta: 'Nivel de exposición / dosis (%)' },
+          { id: 'cumple', etiqueta: '¿Cumple?', tipo: 'select', opciones: ['Sí', 'No', 'N/A'] }
+        ],
+        filas: 8
+      },
+      {
+        tipo: 'textarea',
+        id: 'conclusiones',
+        etiqueta: 'Observaciones y conclusiones',
+        filas: 4
+      }
+    ],
+    firmas: [
+      { id: 'hys', etiqueta: 'Firma del profesional de Higiene y Seguridad', requerido: true },
+      { id: 'empresa', etiqueta: 'Firma de la empresa', requerido: true }
+    ]
+  },
+  {
+    id: 'evaluacion-ergonomica-886-15',
+    nombre: 'Evaluación ergonómica',
+    descripcion:
+      'Modelo de evaluación de riesgos ergonómicos del puesto: checklist, nivel de riesgo y conclusiones.',
+    categoria: 'Mediciones',
+    tipo: 'modelo',
+    baseLegal: ['res-srt-886-15', 'dec-351-79'],
+    codigoPrefijo: 'ERG',
+    version: '1.0',
+    nota:
+      'Modelo de evaluación basado en el protocolo de la Res. SRT 886/15. El protocolo define la metodología de evaluación; no es un formato oficial de la SRT. Verificar el protocolo vigente.',
+    campos: [
+      { id: 'empresa', etiqueta: 'Empresa / razón social', tipo: 'texto', requerido: true, ancho: 8 },
+      { id: 'cuit', etiqueta: 'CUIT', tipo: 'texto', ancho: 4 },
+      { id: 'domicilio', etiqueta: 'Domicilio / obra', tipo: 'texto', ancho: 8 },
+      { id: 'localidad', etiqueta: 'Localidad', tipo: 'texto', ancho: 4 },
+      { id: 'provincia', etiqueta: 'Provincia', tipo: 'texto', ancho: 4 },
+      { id: 'fecha', etiqueta: 'Fecha de evaluación', tipo: 'fecha', requerido: true, ancho: 4 },
+      { id: 'puesto', etiqueta: 'Puesto / tarea evaluada', tipo: 'texto', ancho: 8 },
+      {
+        id: 'nivelRiesgo',
+        etiqueta: 'Nivel de riesgo ergonómico',
+        tipo: 'select',
+        opciones: ['Bajo', 'Medio', 'Alto'],
+        requerido: true,
+        ancho: 4
+      }
+    ],
+    secciones: [
+      {
+        tipo: 'checklist',
+        id: 'factores',
+        titulo: 'Factores de riesgo ergonómico',
+        opciones: ['Cumple', 'No cumple', 'N/A'],
+        items: [
+          'Manipulación manual de cargas dentro de límites seguros.',
+          'Posturas forzadas o mantenidas.',
+          'Movimientos repetitivos.',
+          'Esfuerzo visual e iluminación del puesto.',
+          'Diseño del puesto y alcance de los elementos.',
+          'Herramientas y agarres adecuados.',
+          'Exposición a vibraciones.',
+          'Ritmo de trabajo y pausas.',
+          'Capacitación en manejo de cargas y ergonomía.',
+          'Elementos de ayuda mecánica disponibles.',
+          'Condiciones del entorno (temperatura, ruido).',
+          'Evaluación ergonómica inicial realizada.'
+        ]
+      },
+      {
+        tipo: 'textarea',
+        id: 'conclusiones',
+        etiqueta: 'Observaciones, medidas correctivas y conclusiones',
+        filas: 4
+      }
+    ],
+    firmas: [
+      { id: 'hys', etiqueta: 'Firma del profesional de Higiene y Seguridad', requerido: true },
+      { id: 'empresa', etiqueta: 'Firma de la empresa', requerido: true }
+    ]
+  },
+  {
+    id: 'medicion-puesta-a-tierra-900-15',
+    nombre: 'Planilla de medición de puesta a tierra',
+    descripcion:
+      'Modelo de acta de medición de puesta a tierra: instrumento, puntos, resistencia medida y verificación de continuidad.',
+    categoria: 'Mediciones',
+    tipo: 'modelo',
+    baseLegal: ['res-srt-900-15', 'dec-351-79'],
+    codigoPrefijo: 'PAT',
+    version: '1.0',
+    nota:
+      'Modelo de planilla de medición. El protocolo de la Res. SRT 900/15 define instrumentos, metodología y criterios de evaluación. No es un formato oficial de la SRT. Verificar el protocolo vigente y la calibración del instrumento.',
+    campos: [
+      { id: 'empresa', etiqueta: 'Empresa / razón social', tipo: 'texto', requerido: true, ancho: 8 },
+      { id: 'cuit', etiqueta: 'CUIT', tipo: 'texto', ancho: 4 },
+      { id: 'domicilio', etiqueta: 'Domicilio / obra', tipo: 'texto', ancho: 8 },
+      { id: 'localidad', etiqueta: 'Localidad', tipo: 'texto', ancho: 4 },
+      { id: 'provincia', etiqueta: 'Provincia', tipo: 'texto', ancho: 4 },
+      { id: 'fecha', etiqueta: 'Fecha de medición', tipo: 'fecha', requerido: true, ancho: 4 },
+      { id: 'sector', etiqueta: 'Sector / instalación', tipo: 'texto', ancho: 8 },
+      { id: 'instrumento', etiqueta: 'Instrumento / modelo / N° serie', tipo: 'texto', ancho: 8 },
+      { id: 'calibracion', etiqueta: 'Calibración / vencimiento', tipo: 'texto', ancho: 4 }
+    ],
+    secciones: [
+      {
+        tipo: 'tabla',
+        id: 'mediciones',
+        titulo: 'Puntos de puesta a tierra',
+        columnas: [
+          { id: 'punto', etiqueta: 'Punto / identificación' },
+          { id: 'resistencia', etiqueta: 'Resistencia medida (Ω)' },
+          { id: 'admisible', etiqueta: 'Valor admisible (Ω)' },
+          { id: 'continuidad', etiqueta: 'Continuidad' },
+          { id: 'cumple', etiqueta: '¿Cumple?', tipo: 'select', opciones: ['Sí', 'No', 'N/A'] }
+        ],
+        filas: 8
+      },
+      {
+        tipo: 'textarea',
+        id: 'conclusiones',
+        etiqueta: 'Observaciones y conclusiones',
+        filas: 4
+      }
+    ],
+    firmas: [
+      { id: 'hys', etiqueta: 'Firma del profesional de Higiene y Seguridad', requerido: true },
+      { id: 'empresa', etiqueta: 'Firma de la empresa', requerido: true }
+    ]
+  },
+  {
+    id: 'checklist-excavaciones-503-14',
+    nombre: 'Checklist de excavaciones',
+    descripcion:
+      'Modelo de verificación de trabajos en excavaciones: protecciones, accesos, servicios subterráneos, atmósfera y emergencias.',
+    categoria: 'Excavaciones',
+    tipo: 'modelo',
+    baseLegal: ['res-srt-503-14', 'dec-911-96'],
+    codigoPrefijo: 'EXC',
+    version: '1.0',
+    nota:
+      'Modelo de gestión basado en la Res. SRT 503/14 y el Dec. 911/96. No es un formato oficial de la SRT. Verificar el protocolo y la normativa vigente.',
+    campos: [
+      { id: 'empresa', etiqueta: 'Empresa / razón social', tipo: 'texto', requerido: true, ancho: 8 },
+      { id: 'cuit', etiqueta: 'CUIT', tipo: 'texto', ancho: 4 },
+      { id: 'domicilio', etiqueta: 'Domicilio de la obra', tipo: 'texto', ancho: 8 },
+      { id: 'localidad', etiqueta: 'Localidad', tipo: 'texto', ancho: 4 },
+      { id: 'provincia', etiqueta: 'Provincia', tipo: 'texto', ancho: 4 },
+      { id: 'fecha', etiqueta: 'Fecha de verificación', tipo: 'fecha', requerido: true, ancho: 4 },
+      { id: 'ubicacion', etiqueta: 'Ubicación / sector de la excavación', tipo: 'texto', ancho: 8 },
+      { id: 'profundidad', etiqueta: 'Profundidad / dimensiones', tipo: 'texto', ancho: 4 },
+      { id: 'responsable', etiqueta: 'Responsable de la tarea', tipo: 'texto', ancho: 4 }
+    ],
+    secciones: [
+      {
+        tipo: 'checklist',
+        id: 'items',
+        titulo: 'Verificaciones de seguridad',
+        opciones: ['Cumple', 'No cumple', 'N/A'],
+        items: [
+          'Permiso de trabajo / análisis de trabajo seguro para la excavación.',
+          'Delimitación y señalización perimetral de la excavación.',
+          'Protección de bordes / barandas / cubrebrechas.',
+          'Acceso y salida seguros (escaleras, rampas).',
+          'Entibación, taludes y protección contra derrumbes.',
+          'Revisión diaria de paredes y terreno por persona competente.',
+          'Acopios y cargas alejados del borde.',
+          'Identificación de servicios subterráneos (electricidad, gas, agua).',
+          'Control de aguas, bombeo y drenaje.',
+          'Ventilación y control de gases en profundidad.',
+          'Medición de atmósfera cuando corresponda.',
+          'Maquinaria y vehículos: distancia de seguridad y señalero.',
+          'Protección contra caída de materiales.',
+          'EPP adecuado (casco, calzado, arnés si corresponde).',
+          'Vigía / persona de apoyo en superficie.',
+          'Plan de rescate y comunicación.',
+          'Riesgo eléctrico y puesta a tierra.',
+          'Extintor y control de fuentes de ignición.',
+          'Capacitación y charla previa del personal.',
+          'Simulacro / procedimiento de emergencia.'
+        ]
+      },
+      {
+        tipo: 'textarea',
+        id: 'observaciones',
+        etiqueta: 'Observaciones y recomendaciones',
+        filas: 4
+      }
+    ],
+    firmas: [
+      { id: 'hys', etiqueta: 'Firma del profesional de Higiene y Seguridad', requerido: true },
+      { id: 'empresa', etiqueta: 'Firma del responsable de la empresa', requerido: true }
+    ]
+  }
 ];
 
 export function getPlantilla(id) {
   return PLANTILLAS_OFICIALES.find((p) => p.id === id) || null;
 }
 
-// Sistemas de arresto de caídas personales (Anexo III) usa una matriz distinta
-// (puntos de control MB/B/R/NC por equipo) y se agrega en la próxima iteración.
+// Próximas planillas (para la biblioteca): se agregan en una próxima iteración.
 export const PLANTILLAS_PROXIMAS = [
   {
-    id: 'checklist-sistemas-arresto-61-23',
-    nombre: 'Verificación de sistemas de arresto de caídas personales',
-    descripcion: 'Res. SRT 61/23, Anexo III. Matriz de puntos de control (arnés y cabo de vida) por equipo — próximamente.'
+    id: 'rgrl',
+    nombre: 'RGRL — Relevamiento General de Riesgos Laborales',
+    descripcion: 'Res. SRT 463/09 y 529/09. Relevamiento de riesgos por establecimiento — próximamente.',
+    categoria: 'Relevamientos'
+  },
+  {
+    id: 'rar',
+    nombre: 'RAR — Relevamiento de Agentes de Riesgo',
+    descripcion: 'Res. SRT 37/10. Relevamiento de agentes de riesgo por establecimiento — próximamente.',
+    categoria: 'Relevamientos'
+  },
+  {
+    id: 'programa-seguridad',
+    nombre: 'Programa de Seguridad',
+    descripcion: 'Res. SRT 51/97. Contenido mínimo, etapas, riesgos y medidas — próximamente.',
+    categoria: 'Construcción'
   }
 ];

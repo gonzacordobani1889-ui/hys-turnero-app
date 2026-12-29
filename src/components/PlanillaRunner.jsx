@@ -66,6 +66,7 @@ export default function PlanillaRunner({ plantillaId, onBack }) {
   const [respuestas, setRespuestas] = useState({});
   const [checks, setChecks] = useState({});
   const [textos, setTextos] = useState({});
+  const [matrices, setMatrices] = useState({});
   const [firmas, setFirmas] = useState({});
   const [modoEmisor, setModoEmisor] = useState('personal');
   const [incluirContacto, setIncluirContacto] = useState(false);
@@ -136,6 +137,13 @@ export default function PlanillaRunner({ plantillaId, onBack }) {
     });
   };
 
+  const setMatriz = (seccionId, clave, valor) => {
+    setMatrices((prev) => ({
+      ...prev,
+      [seccionId]: { ...(prev[seccionId] || {}), [clave]: valor }
+    }));
+  };
+
   const setFirma = (firmaId, dataUrl) => {
     setFirmas((prev) => ({ ...prev, [firmaId]: dataUrl || null }));
   };
@@ -155,6 +163,29 @@ export default function PlanillaRunner({ plantillaId, onBack }) {
         const faltan = seccion.items.filter((_, i) => !respuestasSeccion[i]).length;
         if (faltan > 0) {
           return `Faltan marcar ${faltan} ítem(s) en "${seccion.titulo}".`;
+        }
+      }
+      if (seccion.tipo === 'matriz') {
+        const filasEquipos = tablas[seccion.equiposTablaId] || [];
+        const activos = filasEquipos
+          .map((f, i) => (String(f.identificacion || '').trim() ? i : -1))
+          .filter((i) => i >= 0);
+        if (!activos.length) {
+          return 'Completá al menos un equipo verificado (N° / identificación interno) para la matriz de puntos de control.';
+        }
+        for (const col of activos) {
+          const fila = filasEquipos[col] || {};
+          if (!String(fila.condiciones || '').trim()) {
+            return `Indicá si el equipo ${col + 1} está en condiciones operativas (Sí / No).`;
+          }
+          for (const [gi, grupo] of (seccion.grupos || []).entries()) {
+            for (let i = 0; i < grupo.items.length; i += 1) {
+              const clave = `${gi}-${i}-${col}`;
+              if (!(matrices[seccion.id] || {})[clave]) {
+                return `Falta el punto de control "${grupo.items[i]}" del equipo ${col + 1} (${grupo.titulo}).`;
+              }
+            }
+          }
         }
       }
     }
@@ -185,6 +216,7 @@ export default function PlanillaRunner({ plantillaId, onBack }) {
         checks,
         textos,
         tablas,
+        matrices,
         firmas,
         modoEmisor,
         incluirContacto,
@@ -209,6 +241,7 @@ export default function PlanillaRunner({ plantillaId, onBack }) {
         checks,
         textos,
         tablas,
+        matrices,
         firmas,
         modoEmisor,
         incluirContacto,
@@ -640,6 +673,21 @@ export default function PlanillaRunner({ plantillaId, onBack }) {
                               Firma en papel
                             </div>
                           </td>
+                        ) : col.tipo === 'select' ? (
+                          <td key={col.id} className="p-1.5">
+                            <select
+                              value={fila[col.id] || ''}
+                              onChange={(e) => setCelda(seccion.id, fi, col.id, e.target.value)}
+                              className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            >
+                              <option value="">—</option>
+                              {(col.opciones || []).map((op) => (
+                                <option key={op} value={op}>
+                                  {op}
+                                </option>
+                              ))}
+                            </select>
+                          </td>
                         ) : (
                           <td key={col.id} className="p-1.5">
                             <input
@@ -652,6 +700,92 @@ export default function PlanillaRunner({ plantillaId, onBack }) {
                         )
                       )}
                     </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          );
+        }
+
+        if (seccion.tipo === 'matriz') {
+          const cols = seccion.columnasEquipo || 5;
+          const valores = matrices[seccion.id] || {};
+          const filasEquipos = tablas[seccion.equiposTablaId] || [];
+          const activos = filasEquipos
+            .map((f, i) => (String(f.identificacion || '').trim() ? i : -1))
+            .filter((i) => i >= 0);
+          return (
+            <div
+              key={seccion.id}
+              className="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-3 overflow-x-auto"
+            >
+              <div>
+                <h3 className="text-sm font-black text-slate-900">{seccion.titulo}</h3>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  Completá una valoración por equipo identificado arriba. Referencias:{' '}
+                  {(seccion.opciones || []).join(' / ')}. Las columnas sin equipo identificado se
+                  dejan vacías.
+                </p>
+              </div>
+              <table className="w-full text-left border-collapse min-w-[760px]">
+                <thead>
+                  <tr>
+                    <th className="text-[10px] font-black uppercase tracking-wide text-slate-500 p-2">
+                      Punto de control
+                    </th>
+                    {Array.from({ length: cols }, (_, c) => (
+                      <th
+                        key={c}
+                        className={`text-[10px] font-black uppercase tracking-wide p-2 text-center w-20 ${
+                          activos.includes(c) ? 'text-blue-800' : 'text-slate-400'
+                        }`}
+                      >
+                        Eq. {c + 1}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {(seccion.grupos || []).map((grupo, gi) => (
+                    <React.Fragment key={gi}>
+                      <tr className="bg-slate-100">
+                        <td
+                          colSpan={cols + 1}
+                          className="p-2 text-[11px] font-black text-slate-800 uppercase tracking-wide"
+                        >
+                          {grupo.titulo}
+                        </td>
+                      </tr>
+                      {grupo.items.map((item, i) => (
+                        <tr key={i} className="border-t border-slate-100">
+                          <td className="p-2 text-[12px] text-slate-700">{item}</td>
+                          {Array.from({ length: cols }, (_, c) => {
+                            const clave = `${gi}-${i}-${c}`;
+                            return (
+                              <td key={c} className="p-1 text-center">
+                                <select
+                                  value={valores[clave] || ''}
+                                  onChange={(e) => setMatriz(seccion.id, clave, e.target.value)}
+                                  disabled={!activos.includes(c)}
+                                  className={`w-16 rounded-lg border px-1.5 py-1 text-[11px] text-center focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                                    activos.includes(c)
+                                      ? 'border-slate-300 bg-white'
+                                      : 'border-slate-200 bg-slate-50 text-slate-300'
+                                  }`}
+                                >
+                                  <option value="">—</option>
+                                  {(seccion.opciones || []).map((op) => (
+                                    <option key={op} value={op}>
+                                      {op}
+                                    </option>
+                                  ))}
+                                </select>
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      ))}
+                    </React.Fragment>
                   ))}
                 </tbody>
               </table>
