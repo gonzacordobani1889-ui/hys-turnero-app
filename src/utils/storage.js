@@ -3,6 +3,7 @@
 
 import { registrarEvento } from './trazabilidad';
 import { getPerfilProfesional } from './perfilProfesional';
+import { notificarCambioDatos } from './eventosDatos';
 
 const STORAGE_KEY = 'hys_permisos_emitidos_v1';
 
@@ -22,6 +23,7 @@ export function guardarPermisoEnHistorial(permiso) {
     // Guardar al inicio (el más reciente primero)
     const nuevos = [permiso, ...actuales];
     localStorage.setItem(STORAGE_KEY, JSON.stringify(nuevos));
+    notificarCambioDatos();
     try {
       registrarEvento({
         accion: 'Creación',
@@ -53,6 +55,7 @@ export function eliminarPermisoDeHistorial(id) {
     const actuales = getHistorialPermisos();
     const filtrados = actuales.filter(p => p.id !== id);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(filtrados));
+    notificarCambioDatos();
     return filtrados;
   } catch (error) {
     console.error('Error al eliminar permiso:', error);
@@ -63,6 +66,7 @@ export function eliminarPermisoDeHistorial(id) {
 export function limpiarTodoElHistorial() {
   try {
     localStorage.removeItem(STORAGE_KEY);
+    notificarCambioDatos();
     return [];
   } catch (error) {
     console.error('Error al limpiar historial:', error);

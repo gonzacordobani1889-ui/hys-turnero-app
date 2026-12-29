@@ -25,6 +25,8 @@ import EquiposView from './components/EquiposView';
 import DesviosView from './components/DesviosView';
 import TrazabilidadView from './components/TrazabilidadView';
 import EntregaEppView from './components/EntregaEppView';
+import CloudSyncManager from './components/CloudSyncManager';
+import { pedirAlmacenamientoPersistente } from './utils/persistencia';
 import SincronizacionView from './components/SincronizacionView';
 import TurneroCard from './components/TurneroCard';
 import CategoriaView from './components/CategoriaView';
@@ -108,6 +110,11 @@ export default function App() {
       window.removeEventListener('online', on);
       window.removeEventListener('offline', off);
     };
+  }, []);
+
+  // Pedirle al navegador que no borre los datos locales por falta de espacio.
+  useEffect(() => {
+    pedirAlmacenamientoPersistente();
   }, []);
 
   const resultados = buscarEnTareas(busqueda);
@@ -439,6 +446,9 @@ export default function App() {
         isOpen={historialAbierto}
         onClose={() => setHistorialAbierto(false)}
       />
+
+      {/* Respaldo automático en la nube (invisible) */}
+      <CloudSyncManager />
 
       {/* Asistente virtual */}
       <Asistente

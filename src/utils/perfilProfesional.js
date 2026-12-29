@@ -2,6 +2,8 @@
 // Perfil configurable del profesional de Higiene y Seguridad (se imprime en encabezados PDF).
 // Guardado localmente en el dispositivo para no tener que reescribirlo en cada planilla.
 
+import { notificarCambioDatos } from './eventosDatos';
+
 const CLAVE_PERFIL = 'hys_perfil_profesional_v1';
 
 export const PERFIL_DEFAULT = {
@@ -29,6 +31,7 @@ export function guardarPerfilProfesional(perfil) {
   try {
     const merged = { ...PERFIL_DEFAULT, ...perfil };
     localStorage.setItem(CLAVE_PERFIL, JSON.stringify(merged));
+    notificarCambioDatos();
     return merged;
   } catch {
     return perfil;

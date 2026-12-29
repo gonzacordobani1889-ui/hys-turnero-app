@@ -4,6 +4,7 @@
 
 import { registrarEvento } from './trazabilidad';
 import { getPerfilProfesional } from './perfilProfesional';
+import { notificarCambioDatos } from './eventosDatos';
 
 const CLAVE = 'hys_documentos_v1';
 
@@ -38,6 +39,7 @@ export function guardarDocumento(documento) {
     const actuales = getDocumentos();
     const nuevos = [documento, ...actuales];
     localStorage.setItem(CLAVE, JSON.stringify(nuevos));
+    notificarCambioDatos();
     try {
       registrarEvento({
         accion: 'Creación',
@@ -70,6 +72,7 @@ export function eliminarDocumento(id) {
     const actuales = getDocumentos();
     const filtrados = actuales.filter((d) => d.id !== id);
     localStorage.setItem(CLAVE, JSON.stringify(filtrados));
+    notificarCambioDatos();
     return filtrados;
   } catch (error) {
     console.error('Error al eliminar documento:', error);

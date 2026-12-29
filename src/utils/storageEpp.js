@@ -6,6 +6,7 @@
 import { EPP_ITEMS } from '../data/epp';
 import { registrarEvento } from './trazabilidad';
 import { getPerfilProfesional } from './perfilProfesional';
+import { notificarCambioDatos } from './eventosDatos';
 
 const CLAVE = 'hys_epp_entregas_v1';
 
@@ -23,6 +24,7 @@ export function getEntregasEpp() {
 function guardar(entregas) {
   try {
     localStorage.setItem(CLAVE, JSON.stringify(entregas));
+    notificarCambioDatos();
     return true;
   } catch (err) {
     console.error('Error al guardar entrega de EPP:', err);

@@ -1,7 +1,9 @@
 // src/utils/backupLocal.js
 // Exportación e importación de respaldo completo (JSON) de todos los datos guardados en LocalStorage.
 
-const CLAVES = [
+import { notificarCambioDatos } from './eventosDatos';
+
+export const CLAVES_RESPALDO = [
   'hys_permisos_emitidos_v1',
   'hys_documentos_v1',
   'hys_legajo_digital_v1',
@@ -20,7 +22,7 @@ export function exportarRespaldoJSON() {
     exportadoEn: new Date().toISOString(),
     datos: {}
   };
-  CLAVES.forEach((clave) => {
+  CLAVES_RESPALDO.forEach((clave) => {
     try {
       const val = localStorage.getItem(clave);
       if (val) payload.datos[clave] = JSON.parse(val);
@@ -46,11 +48,12 @@ export async function importarRespaldoJSON(file) {
     throw new Error('El archivo no tiene el formato de respaldo válido.');
   }
   let restauradas = 0;
-  CLAVES.forEach((clave) => {
+  CLAVES_RESPALDO.forEach((clave) => {
     if (parsed.datos[clave] !== undefined) {
       localStorage.setItem(clave, JSON.stringify(parsed.datos[clave]));
       restauradas += 1;
     }
   });
+  notificarCambioDatos();
   return restauradas;
 }

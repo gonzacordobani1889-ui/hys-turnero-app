@@ -22,7 +22,9 @@ Aplicación web (PWA instalable) para relevar, documentar y respaldar las tareas
   - Check pre-uso de herramientas.
 - **Riesgos:** ATS (Análisis de Trabajo Seguro) y APR (Análisis de Riesgos con matriz probabilidad × consecuencia).
 - **Capacitaciones:** 8 módulos (incluida Charla Operativa 5 min, Res. SRT 61/23) con temario, datos editables, lista de asistentes y constancia PDF conforme al Art. 10°, Inc. D, Ley 19.587.
-- **Sincronización:** estado online/offline, resumen de datos locales y respaldo/restauración completa en JSON.
+- **Entrega de EPP:** catálogo de EPP, selección por trabajador, firma del trabajador, constancia PDF (Res. SRT 299/11), historial y Excel.
+- **Exportaciones:** Excel (.xlsx) y PDF en Desvíos, Trazabilidad, Equipos/Inspecciones, Legajo y EPP; exportación completa a Excel desde Sincronización; respaldo JSON importable.
+- **Sincronización:** estado online/offline, resumen de datos locales, **respaldo automático en la nube (Supabase)** con login por Google o email, restauración en dispositivo nuevo y respaldo manual JSON/Excel.
 - **Asistente de campo:** guía por reglas, 100 % offline.
 - **Perfil profesional:** nombre, título, matrícula, localidad, email y teléfono; se guarda en el dispositivo y se imprime en los encabezados de los PDF que lo usan.
 
@@ -33,8 +35,10 @@ Aplicación web (PWA instalable) para relevar, documentar y respaldar las tareas
 - Lucide React
 - jsPDF + jsPDF-AutoTable (PDF 100 % en el cliente)
 - qrcode (generación de etiquetas QR) + qr-scanner (lectura por cámara/foto)
+- @supabase/supabase-js + Supabase Auth/Storage (respaldo automático en la nube)
+- fflate (generación de archivos .xlsx en el cliente)
 - PWA (service worker Network-First, manifest e instalación móvil)
-- Persistencia en `localStorage` (sin backend)
+- Persistencia local en `localStorage` + respaldo opcional en la nube
 
 ## Instalación y uso
 
@@ -60,8 +64,21 @@ Los datos quedan **en el navegador del dispositivo**:
 | `hys_inspecciones_v1` | Inspecciones de equipos (ítems, firma, resultado) |
 | `hys_desvios_v1` | Desvíos y su ciclo (solución, verificación, cierre) con fotos |
 | `hys_trazabilidad_v1` | Registro de auditoría (eventos) |
+| `hys_epp_entregas_v1` | Constancias de entrega de EPP con firma |
 
-Desde **Sincronización** se puede exportar/importar un respaldo JSON de todo. No hay nube todavía: si se borran los datos del navegador, se pierde la información local. Las fotos de los desvíos se comprimen a JPEG (~900 px) para caber en `localStorage`; si el dispositivo se queda sin espacio, la app avisa y pide una foto más liviana o liberar espacio.
+Las fotos de los desvíos se comprimen a JPEG (~900 px) para caber en `localStorage`; si el dispositivo se queda sin espacio, la app avisa y pide una foto más liviana o liberar espacio.
+
+## Respaldo en la nube (Supabase)
+
+Objetivo: que no se pierdan los datos si se borra el navegador, se cambia de teléfono o se pierde el dispositivo. La app sigue funcionando **100 % offline**; la nube es el seguro.
+
+1. **Configurar Supabase** (una vez): correr [`supabase/setup.sql`](supabase/setup.sql) en el SQL Editor. Crea el bucket privado `respaldos` y las políticas para que cada usuario solo acceda a su carpeta.
+2. **Usuarios:** Authentication → Users → Add user (email + contraseña, con *Auto Confirm User*). Para Google: Authentication → Providers → Google (Client ID/Secret de Google Cloud) y agregar `https://<proyecto>.supabase.co/auth/v1/callback` como redirect URI en Google Cloud. Configurar Site URL y Redirect URLs en Authentication → URL Configuration.
+3. **App:** en **Sincronización** iniciar sesión. El primer ingreso crea el respaldo inicial; después, cada cambio se sube automáticamente (debounce ~2,5 s, cola offline y reintento al volver la señal). En un dispositivo nuevo se inicia sesión y se elige **Restaurar desde la nube**.
+4. **Seguridad:** la app usa la **publishable key** (`sb_publishable_...`), que es pública por diseño; la clave **secreta** (`sb_secret_...` / `service_role`) nunca va en el cliente. La privacidad la garantizan las políticas RLS del bucket.
+5. **Variables opcionales:** `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` (ver `.env.example`). Si no se definen, se usa la configuración pública por defecto del proyecto.
+
+Si un dispositivo tiene datos propios y en la nube hay un respaldo de otro dispositivo, la app **no pisa nada**: pregunta si restaurar la nube o subir los datos locales. El respaldo manual (JSON/Excel) sigue disponible en Sincronización.
 
 ## Documentación y cumplimiento
 
@@ -74,8 +91,9 @@ src/
   App.jsx              Shell, navegación y modales
   components/          Vistas y formularios
   data/                Normativa, plantillas, capacitaciones y herramientas
-  utils/               Almacenamiento local, backup y generadores de PDF
+  utils/               Almacenamiento local, backup, nube (Supabase) y generadores de PDF/Excel
 public/                Manifest, service worker e íconos
+supabase/              SQL de configuración (bucket y políticas del respaldo)
 ```
 
 ## Despliegue

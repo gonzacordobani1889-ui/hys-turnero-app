@@ -3,6 +3,7 @@
 // Se guarda en LocalStorage (offline) y se incluye en el respaldo JSON.
 
 import { getPerfilProfesional } from './perfilProfesional';
+import { notificarCambioDatos } from './eventosDatos';
 
 const CLAVE = 'hys_trazabilidad_v1';
 const MAX_EVENTOS = 2000;
@@ -59,6 +60,7 @@ export function registrarEvento({
     };
     const nuevos = [evento, ...eventos].slice(0, MAX_EVENTOS);
     localStorage.setItem(CLAVE, JSON.stringify(nuevos));
+    notificarCambioDatos();
     return evento;
   } catch (err) {
     console.error('Error al registrar evento de trazabilidad:', err);
@@ -69,6 +71,7 @@ export function registrarEvento({
 export function limpiarEventos() {
   try {
     localStorage.removeItem(CLAVE);
+    notificarCambioDatos();
     return true;
   } catch {
     return false;

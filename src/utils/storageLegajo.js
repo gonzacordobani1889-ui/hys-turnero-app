@@ -5,6 +5,7 @@
 //   - Legajo Personal del Técnico (Felipe René)
 
 import { PLANTILLAS_OBRA, PLANTILLA_LEGAJO_TECNICO } from '../data/legajoTemplates';
+import { notificarCambioDatos } from './eventosDatos';
 
 const CLAVE_LEGAJO = 'hys_legajo_digital_v1';
 export const MAX_ADJUNTO_BYTES = 1.2 * 1024 * 1024; // ~1.2 MB límite seguro para LocalStorage
@@ -88,6 +89,7 @@ export function getLegajoState() {
 export function guardarLegajoState(state) {
   try {
     localStorage.setItem(CLAVE_LEGAJO, JSON.stringify(state));
+    notificarCambioDatos();
     return true;
   } catch (err) {
     console.error('Error al guardar Legajo Digital (posible límite de espacio):', err);

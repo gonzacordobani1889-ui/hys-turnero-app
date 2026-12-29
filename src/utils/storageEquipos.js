@@ -7,6 +7,7 @@
 import { obtenerPlantillaEquipo } from '../data/equipos';
 import { registrarEvento } from './trazabilidad';
 import { getPerfilProfesional } from './perfilProfesional';
+import { notificarCambioDatos } from './eventosDatos';
 
 const CLAVE_EQUIPOS = 'hys_equipos_v1';
 const CLAVE_INSPECCIONES = 'hys_inspecciones_v1';
@@ -26,6 +27,7 @@ const leer = (clave) => {
 const escribir = (clave, valor) => {
   try {
     localStorage.setItem(clave, JSON.stringify(valor));
+    notificarCambioDatos();
     return true;
   } catch (err) {
     console.error(`Error al guardar ${clave} (posible límite de espacio):`, err);
