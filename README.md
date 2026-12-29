@@ -66,15 +66,18 @@ Los datos quedan **en el navegador del dispositivo**:
 | `hys_desvios_v1` | Desvíos y su ciclo (solución, verificación, cierre) con fotos |
 | `hys_trazabilidad_v1` | Registro de auditoría (eventos) |
 | `hys_epp_entregas_v1` | Constancias de entrega de EPP con firma |
+| `hys_planilla_registros_v1` | Planillas completadas y firmadas (snapshot del esquema, respuestas, firmas y encabezado) |
 
 Las fotos de los desvíos se comprimen a JPEG (~900 px) para caber en `localStorage`; si el dispositivo se queda sin espacio, la app avisa y pide una foto más liviana o liberar espacio.
 
 ## Módulo Planillas — estado
 
-- **Fase A (implementada):** biblioteca legal + planillas oficiales/modelos + encabezado personal/empresa + PDFs con firmas. Funciona offline; no guarda registros en la nube todavía.
-- **Fase B (próxima):** “Mis planillas” — constructor de planillas propias, duplicar oficiales, subir PDF/imagen y guardar en Supabase (tablas `planillas` + bucket `planillas-archivos`).
-- **Fase C (próxima):** registros completados en obra, guardados en `planilla_registros`, historial y sincronización offline.
-- El SQL de las tablas y el bucket ya está en [`supabase/planillas.sql`](supabase/planillas.sql) (ejecutar una vez en el SQL Editor cuando se active la Fase B).
+- **Fase A (implementada):** biblioteca legal + planillas oficiales/modelos + encabezado personal/empresa + PDFs con firmas. Funciona offline.
+- **Guardado de planillas completadas (implementado):** al tocar “Generar PDF”, la planilla se guarda en `hys_planilla_registros_v1` (local) y **se incluye en el respaldo automático de la nube** (`respaldo.json`). Se puede volver a descargar desde **Planillas → Mis planillas**.
+  - Si se corrió [`supabase/planillas.sql`](supabase/planillas.sql), además se guarda en la tabla `planilla_registros` y el PDF en el bucket `planillas-archivos`; “Mis planillas” mezcla lo local con lo que viene de la nube.
+  - Si la tabla/bucket no existen todavía, el guardado en la nube se hace igual a través del respaldo automático (no se pierde la planilla).
+- **Fase B (próxima):** constructor de planillas propias, duplicar oficiales y subir planillas en PDF/imagen a `planillas` + bucket.
+- **Fase C (parcial):** el registro en `planilla_registros` y la reimpresión ya funcionan; faltan borradores, edición/enmienda y cola offline explícita.
 - **Pendiente de la biblioteca:** completar textos completos/anexos de las normas que hoy tienen ficha + enlace oficial (Ley 19.587, Dec. 351/79, Dec. 911/96, etc.) y la matriz de “Sistemas de arresto de caídas personales” del Anexo III.
 - **Pendiente de alineación:** constancia de EPP al formulario obligatorio de la Res. SRT 299/11; mejoras de firma/temario en Capacitación y de firmas en Control de Contratistas.
 

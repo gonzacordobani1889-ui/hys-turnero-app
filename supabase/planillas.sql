@@ -86,9 +86,11 @@ create table if not exists public.planilla_registros (
   fecha date,
   estado text not null default 'borrador' check (estado in ('borrador','finalizado')),
   codigo text unique,
+  pdf_path text,
   creado_en timestamptz not null default now(),
   finalizado_en timestamptz
 );
+alter table public.planilla_registros add column if not exists pdf_path text;
 create index if not exists planilla_registros_user_idx on public.planilla_registros(user_id);
 create index if not exists planilla_registros_planilla_idx on public.planilla_registros(planilla_id);
 alter table public.planilla_registros enable row level security;

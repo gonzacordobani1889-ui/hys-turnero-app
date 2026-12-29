@@ -11,12 +11,13 @@
 - Motor de plantillas (`PlanillaRunner` + `generarPlanillaPDF`): campos generales, checklists de 2–4 opciones, grupos de casillas (EPP/riesgos), textareas, tablas, firmas táctiles múltiples, PDF con paginación, encabezado personal/empresa y base legal.
 - Plantillas: Constancia de Visita unificada (26 ítems), Permiso de Trabajo Seguro Res. 61/23 (modelo) y checklists oficiales del Anexo III: Silletas (24), Andamios colgantes (32), Andamios fijos/móviles (27), PEMP (26), Trabajos en postes (20).
 - Privacidad: email y teléfono **ocultos por defecto** en todos los PDF; opt-in por perfil y por planilla; empresa emisora opcional; aclaración automática de firma del profesional.
+- **Guardado de planillas completadas:** al emitir se guarda en `hys_planilla_registros_v1` (local), se incluye en el respaldo automático de la nube y se intenta guardar en `planilla_registros` + PDF en `planillas-archivos`. “Mis planillas” lista las guardadas (local + nube) y permite volver a descargar el PDF con el mismo código y encabezado.
 - SQL de Supabase para `normas`, `planillas`, `planilla_registros` y bucket `planillas-archivos` (`supabase/planillas.sql`).
 - Las planillas/permisos existentes (control de contratistas, permisos diarios, ATS/APR, check de herramientas, capacitación) siguen disponibles desde la biblioteca.
 
 **Pendiente (próximas fases):**
 - Fase B: constructor de planillas propias, duplicar oficiales, subir PDF/imagen, guardar en `planillas` + bucket.
-- Fase C: registros completados en `planilla_registros`, historial, borradores y sincronización offline.
+- Fase C (parcial): registros en `planilla_registros` e historial implementados; faltan borradores, edición/enmienda y cola offline explícita.
 - Textos completos/anexos de las normas que hoy tienen ficha + enlace oficial (Ley 19.587, Dec. 351/79, Dec. 911/96, etc.); tabla `normas` creada pero el seed/lectura desde Supabase queda para la Fase B.
 - Matriz del Anexo III “Sistemas de arresto de caídas personales”.
 - Alineación del módulo EPP al formulario obligatorio de la Res. SRT 299/11.

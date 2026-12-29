@@ -96,7 +96,10 @@ function dibujarTextoLibre(doc, texto, y) {
  * @param {object} params.firmas firmas { [firmaId]: dataURL }
  * @param {string} params.modoEmisor 'personal' | 'empresa'
  * @param {boolean} params.incluirContacto true para imprimir email/teléfono
- * @returns {{codigo:string, fechaTexto:string, archivo:string}}
+ * @param {object} params.perfil perfil/encabezado a usar (para reimprimir un registro guardado)
+ * @param {string} params.codigo código fijo (para reimprimir un registro guardado)
+ * @param {boolean} params.descargar si true, descarga el PDF automáticamente
+ * @returns {{codigo:string, fechaTexto:string, archivo:string, blob:Blob}}
  */
 export function generarPlanillaPDF({
   plantilla,
@@ -107,13 +110,16 @@ export function generarPlanillaPDF({
   tablas = {},
   firmas = {},
   modoEmisor = 'personal',
-  incluirContacto = false
+  incluirContacto = false,
+  perfil: perfilParam = null,
+  codigo: codigoParam = null,
+  descargar = true
 }) {
-  const perfil = getPerfilProfesional();
+  const perfil = perfilParam || getPerfilProfesional();
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const fechaTexto = formatearFecha(datos.fecha) || new Date().toLocaleDateString('es-AR');
   const prefijo = plantilla.codigoPrefijo || 'PL';
-  const codigo = `${prefijo}-${Date.now().toString().slice(-6)}`;
+  const codigo = codigoParam || `${prefijo}-${Date.now().toString().slice(-6)}`;
   const tituloPdf = TITULOS_PDF[plantilla.id] || plantilla.nombre.toUpperCase();
 
   dibujarEncabezadoProfesional(doc, tituloPdf, codigo, fechaTexto, {
@@ -387,6 +393,7 @@ export function generarPlanillaPDF({
   }
 
   const archivo = `${codigo}.pdf`;
-  doc.save(archivo);
-  return { codigo, fechaTexto, archivo };
+  const blob = doc.output('blob');
+  if (descargar) doc.save(archivo);
+  return { codigo, fechaTexto, archivo, blob };
 }

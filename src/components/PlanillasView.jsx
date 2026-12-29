@@ -15,7 +15,9 @@ import {
   Lock,
   ArrowRight,
   ClipboardList,
-  Info
+  Info,
+  Download,
+  RefreshCw
 } from 'lucide-react';
 import {
   PLANTILLAS_OFICIALES,
@@ -25,6 +27,11 @@ import { NORMAS, ETIQUETAS_NORMAS, AVISO_LEGAL } from '../data/normas';
 import { MODELOS } from '../data/modelos';
 import PlanillaRunner from './PlanillaRunner';
 import PerfilProfesionalBar from './PerfilProfesionalBar';
+import {
+  getRegistrosPlanillas,
+  obtenerRegistrosPlanillas,
+  descargarPDFRegistro
+} from '../utils/storagePlanillas';
 
 const MODELOS_EXISTENTES = [
   'control-contratistas',
@@ -50,16 +57,79 @@ function contarItems(plantilla) {
   return total;
 }
 
+const ESTADOS_NUBE = {
+  db: { label: 'En la nube (base de planillas)', clase: 'bg-emerald-100 text-emerald-800' },
+  respaldo: { label: 'En tu respaldo de nube', clase: 'bg-sky-100 text-sky-800' },
+  local: { label: 'Solo en este dispositivo', clase: 'bg-amber-100 text-amber-800' },
+  error: { label: 'Guardada local (error de nube)', clase: 'bg-rose-100 text-rose-800' }
+};
+
+function fechaCorta(valor) {
+  if (!valor) return '—';
+  const s = String(valor);
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return `${m[3]}/${m[2]}/${m[1]}`;
+  const d = new Date(s);
+  return Number.isNaN(d.getTime()) ? s : d.toLocaleDateString('es-AR');
+}
+
 export default function PlanillasView({ onAbrirModelo, onIrTab }) {
   const [tab, setTab] = useState('biblioteca');
   const [plantillaActiva, setPlantillaActiva] = useState(null);
   const [normaAbierta, setNormaAbierta] = useState(null);
   const [busquedaNorma, setBusquedaNorma] = useState('');
   const [etiquetaActiva, setEtiquetaActiva] = useState('');
+  const [registros, setRegistros] = useState([]);
+  const [cargandoRegistros, setCargandoRegistros] = useState(false);
+  const [errorRegistro, setErrorRegistro] = useState('');
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [tab, plantillaActiva]);
+
+  useEffect(() => {
+    let activo = true;
+    if (tab === 'mias') {
+      setCargandoRegistros(true);
+      setErrorRegistro('');
+      setRegistros(getRegistrosPlanillas());
+      obtenerRegistrosPlanillas()
+        .then((lista) => {
+          if (activo) {
+            setRegistros(lista);
+            setCargandoRegistros(false);
+          }
+        })
+        .catch(() => {
+          if (activo) setCargandoRegistros(false);
+        });
+    }
+    return () => {
+      activo = false;
+    };
+  }, [tab, plantillaActiva]);
+
+  const manejarDescargarRegistro = (registro) => {
+    try {
+      setErrorRegistro('');
+      descargarPDFRegistro(registro);
+    } catch (e) {
+      setErrorRegistro(e?.message || 'No se pudo regenerar el PDF de esta planilla.');
+    }
+  };
+
+  const recargarRegistros = async () => {
+    setCargandoRegistros(true);
+    setRegistros(getRegistrosPlanillas());
+    try {
+      const lista = await obtenerRegistrosPlanillas();
+      setRegistros(lista);
+    } catch {
+      /* nos quedamos con la lista local */
+    } finally {
+      setCargandoRegistros(false);
+    }
+  };
 
   const normasFiltradas = useMemo(() => {
     const q = normalizar(busquedaNorma.trim());
@@ -138,7 +208,7 @@ export default function PlanillasView({ onAbrirModelo, onIrTab }) {
                 : 'bg-white/10 text-white hover:bg-white/20'
             }`}
           >
-            <Lock className="w-4 h-4" /> Mis planillas
+            <FileText className="w-4 h-4" /> Mis planillas
           </button>
         </div>
       </div>
@@ -397,25 +467,106 @@ export default function PlanillasView({ onAbrirModelo, onIrTab }) {
       )}
 
       {tab === 'mias' && (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6">
-          <div className="flex items-start gap-3">
-            <div className="p-2.5 rounded-xl bg-slate-100 text-slate-600 shrink-0">
-              <Lock className="w-5 h-5" />
+        <div className="space-y-4">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h3 className="text-base font-black text-slate-900">Planillas guardadas</h3>
+                <p className="text-[12px] text-slate-600 mt-1 max-w-2xl leading-relaxed">
+                  Son las planillas que completaste y firmaste. Se guardan en este dispositivo y en
+                  tu <strong>respaldo automático de la nube</strong>; si la base de planillas está
+                  configurada, también en la tabla de registros con su PDF. Podés volver a
+                  descargarlas cuando quieras.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={recargarRegistros}
+                disabled={cargandoRegistros}
+                className="inline-flex items-center gap-1.5 text-[11px] font-black text-slate-700 bg-slate-100 hover:bg-slate-200 disabled:opacity-60 px-3 py-2 rounded-xl cursor-pointer transition"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${cargandoRegistros ? 'animate-spin' : ''}`} />
+                {cargandoRegistros ? 'Actualizando…' : 'Actualizar'}
+              </button>
             </div>
-            <div>
-              <h3 className="text-base font-black text-slate-900">
-                Mis planillas — Fase B (próximamente)
-              </h3>
-              <p className="text-sm text-slate-600 mt-1 leading-relaxed max-w-2xl">
-                Acá vas a poder <strong>crear tus propias planillas</strong> con un constructor
-                (secciones, campos, checklists, firmas), <strong>duplicar</strong> las oficiales para
-                adaptarlas y <strong>subir</strong> tus planillas en PDF/imagen. Se van a guardar en
-                tu cuenta (Supabase) para usarlas en cualquier dispositivo.
+            {errorRegistro && (
+              <div className="mt-3 text-[12px] font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">
+                {errorRegistro}
+              </div>
+            )}
+          </div>
+
+          {registros.length === 0 && !cargandoRegistros && (
+            <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center">
+              <div className="mx-auto w-12 h-12 rounded-2xl bg-slate-100 text-slate-500 flex items-center justify-center mb-3">
+                <FileText className="w-6 h-6" />
+              </div>
+              <h4 className="text-sm font-black text-slate-800">Todavía no hay planillas guardadas</h4>
+              <p className="text-[12px] text-slate-500 mt-1 max-w-md mx-auto">
+                Abrí una planilla de la biblioteca, completala y tocá “Generar PDF”. Acá va a quedar
+                guardada para volver a descargarla.
               </p>
-              <p className="text-[11px] text-slate-500 mt-3">
-                En esta Fase A ya podés usar las planillas oficiales y la biblioteca normativa.
-              </p>
+              <button
+                type="button"
+                onClick={() => setTab('biblioteca')}
+                className="mt-4 inline-flex items-center gap-1.5 bg-blue-700 hover:bg-blue-800 text-white text-xs font-black px-4 py-2.5 rounded-xl cursor-pointer transition"
+              >
+                Ir a la biblioteca <ArrowRight className="w-3.5 h-3.5" />
+              </button>
             </div>
+          )}
+
+          {registros.map((r) => {
+            const estado = ESTADOS_NUBE[r.estadoNube] || ESTADOS_NUBE.local;
+            return (
+              <div
+                key={r.codigo || r.id}
+                className="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 flex flex-col sm:flex-row sm:items-center gap-3"
+              >
+                <div className="p-2.5 rounded-xl bg-blue-700 text-white shrink-0 self-start">
+                  <FileText className="w-5 h-5" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-[10px] font-black text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">
+                      {r.codigo || '—'}
+                    </span>
+                    <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${estado.clase}`}>
+                      {estado.label}
+                    </span>
+                    {r.tipo === 'oficial' && (
+                      <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">
+                        Oficial
+                      </span>
+                    )}
+                  </div>
+                  <h4 className="text-sm font-black text-slate-900 mt-1 leading-snug">
+                    {r.plantillaNombre}
+                  </h4>
+                  <div className="text-[11px] text-slate-500 mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5">
+                    <span>Fecha: {fechaCorta(r.fecha || r.creadoEn)}</span>
+                    {r.empresa && <span>Empresa: {r.empresa}</span>}
+                    {r.obra && <span>Obra / ubicación: {r.obra}</span>}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => manejarDescargarRegistro(r)}
+                  className="inline-flex items-center justify-center gap-1.5 bg-blue-700 hover:bg-blue-800 text-white text-xs font-black px-4 py-2.5 rounded-xl cursor-pointer transition shrink-0"
+                >
+                  <Download className="w-3.5 h-3.5" /> Descargar PDF
+                </button>
+              </div>
+            );
+          })}
+
+          <div className="bg-slate-50 rounded-2xl border border-slate-200 p-4 flex items-start gap-2 text-[11px] text-slate-600">
+            <Info className="w-4 h-4 shrink-0 mt-0.5 text-slate-400" />
+            <span>
+              <strong>Próximamente (Fase B):</strong> crear tus propias planillas con un constructor,
+              duplicar las oficiales para adaptarlas y subir planillas en PDF/imagen. En esta fase ya
+              podés crear y guardar planillas completadas desde la biblioteca.
+            </span>
           </div>
         </div>
       )}

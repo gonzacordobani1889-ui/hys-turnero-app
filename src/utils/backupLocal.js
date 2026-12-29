@@ -12,7 +12,8 @@ export const CLAVES_RESPALDO = [
   'hys_inspecciones_v1',
   'hys_desvios_v1',
   'hys_trazabilidad_v1',
-  'hys_epp_entregas_v1'
+  'hys_epp_entregas_v1',
+  'hys_planilla_registros_v1'
 ];
 
 export function exportarRespaldoJSON() {

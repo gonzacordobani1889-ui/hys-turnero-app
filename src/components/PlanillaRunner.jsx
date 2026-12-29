@@ -23,6 +23,7 @@ import {
   hayEmpresaEmisora
 } from '../utils/perfilProfesional';
 import { generarPlanillaPDF } from '../utils/generarPlanillaPDF';
+import { guardarRegistroLocal, guardarRegistroEnNube } from '../utils/storagePlanillas';
 import SignaturePad from './SignaturePad';
 
 const SPAN = {
@@ -70,6 +71,7 @@ export default function PlanillaRunner({ plantillaId, onBack }) {
   const [incluirContacto, setIncluirContacto] = useState(false);
   const [error, setError] = useState('');
   const [emitido, setEmitido] = useState(null);
+  const [generando, setGenerando] = useState(false);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -164,7 +166,8 @@ export default function PlanillaRunner({ plantillaId, onBack }) {
     return '';
   };
 
-  const manejarEmitir = () => {
+  const manejarEmitir = async () => {
+    if (generando) return;
     const problema = validar();
     if (problema) {
       setError(problema);
@@ -173,6 +176,7 @@ export default function PlanillaRunner({ plantillaId, onBack }) {
       return;
     }
     setError('');
+    setGenerando(true);
     try {
       const resultado = generarPlanillaPDF({
         plantilla,
@@ -183,14 +187,89 @@ export default function PlanillaRunner({ plantillaId, onBack }) {
         tablas,
         firmas,
         modoEmisor,
-        incluirContacto
+        incluirContacto,
+        descargar: true
       });
-      setEmitido(resultado);
+      const perfilActual = getPerfilProfesional();
+      const registro = {
+        id:
+          typeof crypto !== 'undefined' && crypto.randomUUID
+            ? crypto.randomUUID()
+            : `reg-${Date.now()}`,
+        codigo: resultado.codigo,
+        plantillaId: plantilla.id,
+        plantillaNombre: plantilla.nombre,
+        plantillaVersion: plantilla.version,
+        tipo: plantilla.tipo,
+        categoria: plantilla.categoria,
+        baseLegal: plantilla.baseLegal || [],
+        schemaSnapshot: plantilla,
+        datos,
+        respuestas,
+        checks,
+        textos,
+        tablas,
+        firmas,
+        modoEmisor,
+        incluirContacto,
+        encabezadoSnapshot: perfilActual,
+        empresa: datos.empresa || datos.razonSocial || datos.empresaNombre || '',
+        obra: datos.domicilio || datos.ubicacionEquipo || '',
+        fecha: datos.fecha || '',
+        creadoEn: new Date().toISOString(),
+        estadoNube: 'local',
+        pdfPath: null
+      };
+
+      // 1) Guardar en el dispositivo (y disparar el respaldo automático de la nube)
+      const local = guardarRegistroLocal(registro);
+      if (!local.ok) {
+        setError(
+          'El PDF se generó, pero no se pudo guardar la planilla en este dispositivo (poco espacio). Probá liberar espacio o borrar planillas viejas.'
+        );
+      }
+
+      // 2) Guardar en Supabase (tabla planilla_registros + PDF en Storage si está configurado)
+      const nube = await guardarRegistroEnNube({ registro, pdfBlob: resultado.blob });
+      guardarRegistroLocal({
+        ...registro,
+        estadoNube: nube.estado,
+        pdfPath: nube.pdfPath || null
+      });
+
+      setEmitido({
+        codigo: resultado.codigo,
+        archivo: resultado.archivo,
+        nube: nube.estado,
+        detalle: nube.detalle,
+        respaldoActivo: nube.respaldoActivo
+      });
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (e) {
       console.error(e);
-      setError('No se pudo generar el PDF. Revisá la consola o intentá nuevamente.');
+      setError('No se pudo generar/guardar la planilla. Revisá la consola o intentá nuevamente.');
+    } finally {
+      setGenerando(false);
     }
+  };
+
+  const mensajeGuardado = () => {
+    if (!emitido) return '';
+    if (emitido.nube === 'db') {
+      return 'Guardada en la nube (tabla de planillas) y en este dispositivo.';
+    }
+    if (emitido.nube === 'respaldo') {
+      return 'Guardada en este dispositivo y en tu respaldo automático de la nube.';
+    }
+    if (emitido.nube === 'error') {
+      return emitido.respaldoActivo
+        ? `Guardada en este dispositivo y en tu respaldo automático; la base de planillas dio un error: ${emitido.detalle}`
+        : `Guardada en este dispositivo; la base de planillas dio un error: ${emitido.detalle}`;
+    }
+    if (emitido.detalle === 'sin-sesion') {
+      return 'Guardada en este dispositivo. Iniciá sesión en Sincronización para que se respalde en la nube.';
+    }
+    return 'Guardada en este dispositivo. Activá el respaldo en Sincronización para subirla a la nube.';
   };
 
   return (
@@ -254,9 +333,10 @@ export default function PlanillaRunner({ plantillaId, onBack }) {
         <div className="mt-3 text-[11px] text-slate-500 flex items-start gap-1.5">
           <ShieldCheck className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
           <span>
-            Fase A: el PDF se genera y descarga en tu dispositivo; el registro quedará guardado en
-            la nube en la próxima fase. El profesional es responsable del contenido y de verificar
-            la normativa vigente.
+            La planilla completada se guarda en tu dispositivo y en tu respaldo automático de la
+            nube (y en la base de planillas cuando esté configurada). Podés volver a descargarla
+            desde Planillas → Mis planillas. El profesional es responsable del contenido y de
+            verificar la normativa vigente.
           </span>
         </div>
       </div>
@@ -273,8 +353,11 @@ export default function PlanillaRunner({ plantillaId, onBack }) {
           <div>
             <div className="font-black">PDF generado: {emitido.codigo}</div>
             <div className="text-xs mt-0.5">
-              Se descargó <strong>{emitido.archivo}</strong>. Podés emitir otro registro con la misma
-              plantilla si lo necesitás.
+              Se descargó <strong>{emitido.archivo}</strong>. {mensajeGuardado()}
+            </div>
+            <div className="text-[11px] mt-1 text-emerald-800/80">
+              Podés volver a descargarla desde <strong>Planillas → Mis planillas</strong>. También
+              podés emitir otro registro con la misma plantilla.
             </div>
           </div>
         </div>
@@ -618,9 +701,14 @@ export default function PlanillaRunner({ plantillaId, onBack }) {
         <button
           type="button"
           onClick={manejarEmitir}
-          className="inline-flex items-center justify-center gap-2 bg-blue-700 hover:bg-blue-800 text-white text-sm font-black px-5 py-3 rounded-xl shadow-sm cursor-pointer transition active:scale-[0.99]"
+          disabled={generando}
+          className={`inline-flex items-center justify-center gap-2 text-white text-sm font-black px-5 py-3 rounded-xl shadow-sm transition active:scale-[0.99] ${
+            generando
+              ? 'bg-blue-400 cursor-wait'
+              : 'bg-blue-700 hover:bg-blue-800 cursor-pointer'
+          }`}
         >
-          <Download className="w-4 h-4" /> Generar PDF
+          <Download className="w-4 h-4" /> {generando ? 'Generando y guardando…' : 'Generar PDF'}
         </button>
       </div>
     </div>
