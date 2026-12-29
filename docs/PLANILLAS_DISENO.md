@@ -67,8 +67,10 @@ Fuentes oficiales: [Res. 61/23](https://www.argentina.gob.ar/normativa/nacional/
 - Opcional: **empresa emisora** (razón social, CUIT, domicilio, localidad, teléfono, logo) para quienes trabajan bajo una consultora/servicio.
 
 **Modo de encabezado por planilla/registro:**
-- **Personal:** nombre + título + matrícula + localidad + email + teléfono (y logo/firma si tiene).
-- **Empresa:** razón social + CUIT + domicilio + logo, y debajo el profesional responsable (nombre, matrícula, email).
+- **Personal:** nombre + título + **matrícula (colegio/entidad + número)** + localidad (y firma/logo si tiene). **Email y teléfono: NO se imprimen por defecto** (se activan opcionalmente por planilla/registro; ver §12).
+- **Empresa:** razón social + CUIT + domicilio + logo, y debajo el profesional responsable (nombre, matrícula, localidad). El contacto de la empresa (email/teléfono) también es opcional.
+
+Antes de emitir un PDF se muestra una **vista previa del encabezado** con exactamente los datos que se van a imprimir.
 
 Al **finalizar un registro** se guarda una copia del encabezado usado (snapshot): si mañana se cambia la matrícula/empresa, los registros anteriores no se alteran.
 
@@ -199,6 +201,21 @@ create table public.planilla_registros (
 
 ## 12. Roles, privacidad y cumplimiento
 
+### 12.1 Datos de contacto en el encabezado (email y teléfono)
+
+Un PDF de planilla circula: lo recibe la empresa, la ART, el contratista, los trabajadores, a veces se reenvía por mail o se imprime. Una vez que sale de la app no hay control. Criterio:
+
+- **Por defecto el encabezado NO imprime email ni teléfono.** Imprime: nombre, título, matrícula (colegio/entidad + número) y localidad. La matrícula y el título son credenciales profesionales y habitualmente se esperan en este tipo de documento; el email/teléfono es dato de contacto personal y no lo exige la normativa de las planillas revisadas (Res. 51/97, 61/23, 299/11).
+- **Contacto opt-in:** en el perfil hay un interruptor *“Mostrar email y teléfono en los PDF”* (apagado por defecto) y además, por planilla/registro, se puede activar o desactivar. Si se activa, la vista previa lo advierte: *“Este PDF incluirá tu email/teléfono”*. El usuario puede dejarlo apagado para un cliente puntual.
+- **Modo empresa:** el contacto corporativo (email/teléfono de la empresa) también es opt-in; el CUIT y el domicilio sí forman parte de la identificación habitual de la empresa emisora.
+- **Plantillas compartidas/comunitarias:** nunca llevan contacto personal del autor; solo los campos de identificación profesional.
+- Los datos de contacto quedan guardados en el perfil privado del usuario (RLS) y en el respaldo de su cuenta; no se publican en la biblioteca.
+- **Hoy en la app** el perfil imprime email/teléfono en el encabezado si están cargados. Al implementar esto se cambia a opt-in (apagado por defecto), tanto en las planillas nuevas como en los PDF existentes.
+
+**Dato adicional:** los registros tienen DNI, firmas y fotos de trabajadores (datos personales, Ley 25.326). En algunos formularios oficiales son obligatorios (por ejemplo Res. SRT 299/11 pide DNI y firma del trabajador). Criterio: se guardan solo dentro del registro privado (RLS), nunca en la biblioteca pública; sin enlaces públicos; exportación/eliminación por el usuario; y el técnico es responsable de la base de tratamiento. El email/teléfono del profesional es el dato más fácil de minimizar y el que conviene dejar opcional.
+
+### 12.2 Reglas generales
+
 - Por defecto: **cada técnico ve solo sus planillas y registros**; las oficiales son para todos (solo lectura). Compartir con equipo/empresa o biblioteca comunitaria: fase posterior, opt-in y con reglas.
 - Registros con DNI, firmas y fotos: datos personales (Ley 25.326). Buckets privados, RLS, sin enlaces públicos; exportación/eliminación por el usuario; aviso de privacidad.
 - **Firma electrónica:** se registra dibujo, nombre, rol, fecha/hora y dispositivo; no se declara “firma digital” certificada ni aval SRT/ART. El PDF es evidencia de gestión; su valor final lo determina el cliente/ART.
@@ -217,13 +234,15 @@ create table public.planilla_registros (
 
 ## 14. Decisiones para cerrar la idea
 
-Recomendaciones (a confirmar):
+**Confirmadas por el usuario (diciembre 2026):**
 
-1. **Encabezado:** por defecto **Personal** (nombre, título, matrícula —colegio + número—, localidad, email, teléfono); opción **Empresa emisora** (razón social, CUIT, logo) + profesional responsable. El cuerpo siempre lleva los datos de la empresa/establecimiento inspeccionado. → *Recomendado.*
-2. **Subir planillas:** aceptar **ambas** cosas: subir archivo (PDF/imagen, no editable) y crear con constructor (editable). → *Recomendado.*
-3. **Compartir:** en v1, **privadas por técnico** + biblioteca oficial común; compartir con empresa/equipo en fase 2. → *Recomendado.*
-4. **Normativa:** empezar con **textos completos + anexos de las normas núcleo** (Ley 19.587, Dec. 351/79 y 911/96, Res. 51/97, 35/98, 319/99, 61/23, 299/11, 503/14, 84/12, 85/12, 886/15, 900/15), curadas y con enlace oficial; solo lectura; actualización por administrador. → *Recomendado.*
-5. **Orden de implementación:** primero **A** (normativa + planillas oficiales con el motor) y después **B** (constructor + subir) y **C** (registros). → *Recomendado.*
+1. **Encabezado:** **Personal** por defecto (nombre, título, matrícula —colegio + número—, localidad; **email y teléfono apagados por defecto**, opt-in) + opción **Empresa emisora** (razón social, CUIT, logo) + profesional responsable. El cuerpo siempre lleva los datos de la empresa/establecimiento inspeccionado.
+2. **Subir planillas:** aceptar **ambas** cosas: subir archivo (PDF/imagen, no editable) y crear con constructor (editable).
+3. **Compartir:** en v1, **privadas por técnico** + biblioteca oficial común; compartir con empresa/equipo en fase 2.
+4. **Normativa:** **textos completos + anexos de las normas núcleo** (Ley 19.587, Dec. 351/79 y 911/96, Res. 51/97, 35/98, 319/99, 61/23, 299/11, 503/14, 84/12, 85/12, 886/15, 900/15), curadas y con enlace oficial; solo lectura; actualización por administrador.
+5. **Orden de implementación:** primero **A** (normativa + planillas oficiales con el motor), después **B** (constructor + subir) y **C** (registros).
+
+**Decisión de privacidad acordada:** email y teléfono del emisor **no se imprimen por defecto** en las planillas; se habilitan por planilla/registro con aviso en la vista previa (ver §12.1).
 
 ## 15. Fuera de alcance de este diseño (por ahora)
 
